@@ -30,3 +30,5 @@
 !site_ui.py
 !data/hist_lab.csv
 !data/ai_daily.json
+!site_short.py
+!public/short_term.json

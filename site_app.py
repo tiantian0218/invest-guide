@@ -19,12 +19,13 @@ import signals
 import site_account
 import site_lab
 import site_macro
+import site_short
 import site_today
 import site_ui
 
 # Streamlit Cloud 拉到新代码后只重新执行本文件，已导入的本地模块会一直是旧版，直到应用重启。
 for _mod in (market_data, signals, invest, cloud_api, macro, lessons, site_ui, site_account, site_macro, site_today,
-             site_lab):
+             site_lab, site_short):
     _mtime = Path(_mod.__file__).stat().st_mtime
     if getattr(_mod, "_loaded_mtime", None) != _mtime:
         importlib.reload(_mod)._loaded_mtime = _mtime
@@ -75,20 +76,28 @@ def signed(x, fmt="+.2f", unit="%"):
 
 
 site_ui.css()
-site_ui.brand("美股指数定投入门", "低成本买下美国最大的几百家公司，然后交给时间")
+masthead = st.container()
 
 SESSION = site_account.current_session()
 
 # 不用 st.tabs：它不记得选中的页，任何控件触发重跑都可能跳回第一页。
-PAGES = {"today": "今天", "account": "我的账户", "ai": "AI 研究", "learn": "看懂市场", "tools": "工具箱"}
+PAGES = {"today": "今天", "short": "短线实验", "account": "我的账户", "ai": "AI 研究", "learn": "看懂市场", "tools": "工具箱"}
 if "nav" not in st.session_state:
     st.session_state.nav = PAGES.get(st.query_params.get("p"), "今天")
 with st.container(key="topnav"):
     page = st.radio("页面", list(PAGES.values()), key="nav", horizontal=True, label_visibility="collapsed")
 st.query_params["p"] = next(k for k, v in PAGES.items() if v == page)
 
+with masthead:
+    if page == "短线实验":
+        site_ui.brand("短线实验", "美股中小盘放量跳空策略", eyebrow="天天的投资笔记")
+    else:
+        site_ui.brand("美股指数定投入门", "低成本买下美国最大的几百家公司，然后交给时间")
+
 if page == "今天":
     site_today.render(SESSION)
+elif page == "短线实验":
+    site_short.render()
 elif page == "我的账户":
     site_account.account_tab(SESSION)
 elif page == "AI 研究":
