@@ -4,13 +4,6 @@
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "OPTX",
-      "close": 5.41,
-      "trigger": 5.68,
-      "big_day": 0.2935,
-      "vol_x": 3.1
-    },
-    {
       "ticker": "IQMX",
       "close": 7.76,
       "trigger": 8.15,
@@ -23,20 +16,6 @@
       "trigger": 12.34,
       "big_day": 0.1692,
       "vol_x": 3.2
-    },
-    {
-      "ticker": "MNTK",
-      "close": 1.19,
-      "trigger": 1.25,
-      "big_day": 0.1286,
-      "vol_x": 5.2
-    },
-    {
-      "ticker": "SSII",
-      "close": 1.61,
-      "trigger": 1.69,
-      "big_day": 0.1105,
-      "vol_x": 3.0
     }
   ],
   "stats": {
@@ -230,5 +209,347 @@
       "中位数": -0.0016451463343068,
       "最差一次": -0.9000102122819501
     }
-  }
+  },
+  "group_launch": "2026-11-30",
+  "group_rows": [
+    {
+      "date": "2026-10-16",
+      "ticker": "RGC",
+      "gap": 0.0824579632001942,
+      "base": {
+        "phase": 0,
+        "end": "2026-10-23",
+        "pnl": -50.064589615583685,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-10-23",
+        "pnl": -50.064589615583685,
+        "taken": true
+      },
+      "stop": {
+        "phase": 1,
+        "end": "2026-10-16",
+        "pnl": -102.99999999999999,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-10-28",
+      "ticker": "BRAI",
+      "gap": 0.4924471729966679,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-04",
+        "pnl": -436.19839678468895,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "stop": {
+        "phase": 1,
+        "end": "2026-10-28",
+        "pnl": -102.99999999999999,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-11-02",
+      "ticker": "ASUR",
+      "gap": 0.0605738261495272,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-09",
+        "pnl": -42.07809694759224,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-11-09",
+        "pnl": -42.078096947592236,
+        "taken": true
+      },
+      "stop": {
+        "phase": 0,
+        "end": "2026-11-09",
+        "pnl": -42.078096947592236,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-11-04",
+      "ticker": "ARRY",
+      "gap": 0.1056035047532135,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-11",
+        "pnl": -67.32746907297471,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-11-11",
+        "pnl": -67.32746907297471,
+        "taken": true
+      },
+      "stop": {
+        "phase": 0,
+        "end": "2026-11-11",
+        "pnl": -67.32746907297471,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-11-05",
+      "ticker": "RUN",
+      "gap": 0.1928327306234589,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-12",
+        "pnl": -154.16834430581827,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-11-12",
+        "pnl": -154.16834430581827,
+        "taken": true
+      },
+      "stop": {
+        "phase": 1,
+        "end": "2026-11-05",
+        "pnl": -103.00000000000009,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-11-05",
+      "ticker": "VCEL",
+      "gap": 0.1112577270057335,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-12",
+        "pnl": 174.28529723314446,
+        "taken": false
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-11-12",
+        "pnl": 174.28529723314446,
+        "taken": false
+      },
+      "stop": {
+        "phase": 0,
+        "end": "2026-11-12",
+        "pnl": 174.28529723314446,
+        "taken": false
+      }
+    },
+    {
+      "date": "2026-11-06",
+      "ticker": "XERS",
+      "gap": 0.0542813487988005,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-13",
+        "pnl": 200.77087943364324,
+        "taken": false
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-11-13",
+        "pnl": 200.77087943364324,
+        "taken": false
+      },
+      "stop": {
+        "phase": 0,
+        "end": "2026-11-13",
+        "pnl": 200.77087943364324,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-11-06",
+      "ticker": "LYEL",
+      "gap": 0.05,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-13",
+        "pnl": -16.33333575536333,
+        "taken": false
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-11-13",
+        "pnl": -16.33333575536333,
+        "taken": false
+      },
+      "stop": {
+        "phase": 0,
+        "end": "2026-11-13",
+        "pnl": -16.33333575536333,
+        "taken": false
+      }
+    },
+    {
+      "date": "2026-11-11",
+      "ticker": "PEPG",
+      "gap": 0.1713665811221518,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-18",
+        "pnl": -234.48147739337145,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-11-18",
+        "pnl": -234.48147739337145,
+        "taken": true
+      },
+      "stop": {
+        "phase": 1,
+        "end": "2026-11-12",
+        "pnl": -102.99999999999999,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-11-11",
+      "ticker": "BW",
+      "gap": 0.0714286094417375,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-18",
+        "pnl": -86.3333498901785,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-11-18",
+        "pnl": -86.3333498901785,
+        "taken": true
+      },
+      "stop": {
+        "phase": 1,
+        "end": "2026-11-13",
+        "pnl": -102.99999999999999,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-11-13",
+      "ticker": "MFI",
+      "gap": 0.1111111405455043,
+      "base": {
+        "phase": 0,
+        "end": "2026-11-20",
+        "pnl": 109.49995231628418,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 0,
+        "end": "2026-11-20",
+        "pnl": 109.49995231628418,
+        "taken": true
+      },
+      "stop": {
+        "phase": 0,
+        "end": "2026-11-20",
+        "pnl": 109.49995231628418,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-11-25",
+      "ticker": "PHOE",
+      "gap": 0.0526540126716321,
+      "base": {
+        "phase": 2,
+        "end": null,
+        "pnl": -14.757568762710502,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 2,
+        "end": "2026-11-27",
+        "pnl": -14.757568762710502,
+        "taken": true
+      },
+      "stop": {
+        "phase": 2,
+        "end": "2026-11-27",
+        "pnl": -14.757568762710502,
+        "taken": true
+      }
+    },
+    {
+      "date": "2026-11-27",
+      "ticker": "CORZW",
+      "gap": 2.365384738826192,
+      "base": {
+        "phase": 2,
+        "end": null,
+        "pnl": -667.9999959128244,
+        "taken": true
+      },
+      "excluded": true,
+      "quote_note": "开 14.000 / 高 4.710 / 低 3.980 美元",
+      "flags": [
+        "权证",
+        "此前日线异常",
+        "信号日日线异常"
+      ]
+    }
+  ],
+  "group_history": {
+    "base": {
+      "n": 317,
+      "pnl": 8519.757356876613,
+      "win": 0.40063091482649843,
+      "dd": 9534.553849329634,
+      "ex_best6": -12087.404043631264,
+      "late": -1243.5451410843
+    },
+    "cap": {
+      "n": 300,
+      "pnl": 18435.551229013996,
+      "win": 0.4166666666666667,
+      "dd": 6487.00410716665,
+      "ex_best6": -4346.977070006284,
+      "late": -431.760095803816
+    },
+    "stop": {
+      "n": 437,
+      "pnl": 13455.496709522708,
+      "win": 0.2723112128146453,
+      "dd": 6584.582417696978,
+      "ex_best6": -8400.069554013888,
+      "late": -717.9706119622772
+    }
+  },
+  "observed_quotes": []
 }

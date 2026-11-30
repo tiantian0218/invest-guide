@@ -9,6 +9,74 @@ import streamlit as st
 import site_ui as ui
 
 SNAPSHOT = Path(__file__).resolve().parent / "public" / "short_term.json"
+GROUPS = {"base": "原策略", "cap": "跳空 5%–20%", "stop": "10% 止损"}
+
+
+def _groups(p):
+    ui.section("三组模拟盘", f"美东 {p['asof']} 收盘")
+    st.markdown("每组独立选股、独立占用三个仓位。每笔按 1,000 元计，扣 0.3% 往返成本。"
+                "累计亏损后仍按固定金额记账，结果适合比较规则，实际资金可能提前用尽。")
+    cohort = st.radio("按信号日期查看", ["全部", "启用后新信号", "启用前重放"], horizontal=True)
+    start = p["group_launch"]
+    rows = [r for r in p["group_rows"] if cohort == "全部" or
+            (r["date"] >= start) == (cohort == "启用后新信号")]
+    for (key, label), col in zip(GROUPS.items(), st.columns(3)):
+        taken = [r[key] for r in rows if (r.get(key) or {}).get("taken")]
+        closed = [t for t in taken if t["phase"] != 2]
+        total = sum(t["pnl"] for t in taken)
+        realized = sum(t["pnl"] for t in closed)
+        col.metric(label, f"¥{total:+,.2f}" if taken else "—")
+        col.caption(f"已平仓 {len(closed)} 笔 · 持有 {len(taken)-len(closed)} 笔")
+        if taken:
+            col.write(f"已实现 {realized:+,.2f} 元")
+            col.write(f"浮动 {total-realized:+,.2f} 元")
+    st.caption(f"{start} 前为规则重放，之后开始前向比较。按信号日期筛选，跨期持仓继续占用仓位。"
+               "跳空组只增加 20% 上限；止损组没有跳空上限。两组均排除权证、身份待核和此前 21 根日线异常的品种。"
+               "止损组盘中触线按买入价的 90% 估算，隔夜跳过止损线按更低开盘价估算。盘中止损当早不能腾出仓位。")
+    if rows:
+        detail = []
+        for r in reversed(rows):
+            line = {"日期": r["date"], "代码": r["ticker"], "跳空": f'{r["gap"]:+.1%}'}
+            for key, label in GROUPS.items():
+                t = r.get(key)
+                if t and t["taken"]:
+                    line[label] = f'{"持有" if t["phase"] == 2 else "平仓"} {t["pnl"]:+,.2f}'
+                else:
+                    line[label] = ("满仓" if t else "品种或行情排除" if r.get("excluded") else
+                                   "超过上限" if key == "cap" and r["gap"] > .2 else "资料待核")
+            detail.append(line)
+        with st.expander("逐笔比较（人民币元）"):
+            st.dataframe(detail, hide_index=True)
+    ui.section("权证与报价核查")
+    flagged = [{"日期": r["date"], "代码": r["ticker"], "品种": "权证" if "权证" in r["flags"] else "待核" if "品种待核" in r["flags"] else "—",
+                "行情标记": "、".join(x for x in r["flags"] if "日线" in x) or "—",
+                "原始日线": r.get("quote_note", "—")} for r in reversed(p["group_rows"]) if r.get("flags")]
+    if flagged:
+        st.dataframe(flagged, hide_index=True)
+    else:
+        st.caption("当前未发现需单列的记录。")
+    st.caption("信号日的高低价到收盘后才能完整核查。该标记用于复核，原策略保留原始记录。")
+    ui.section("信号出现后的可买报价")
+    events = p.get("observed_quotes", [])
+    event_keys = {(e["date"], e["ticker"]) for e in events}
+    quotes = []
+    for e in events:
+        def et(key):
+            return pd.Timestamp(e[key]).tz_convert("America/New_York").strftime("%H:%M:%S") if key in e else "—"
+        quotes.append({"日期": e["date"], "代码": e["ticker"], "识别时间（美东）": et("signal_at"),
+                      "读取时间（美东）": et("observed_at"), "状态": "已观察" if "ask" in e else "缺有效卖盘",
+                      "识别后等待（秒）": int((pd.Timestamp(e["observed_at"]) - pd.Timestamp(e["signal_at"])).total_seconds()) if "observed_at" in e else None,
+                      "开盘价 $": e["open"], "买一 $": e.get("bid"), "卖一 $": e.get("ask"),
+                      "卖一股数": e.get("ask_size"), "相对开盘": f'{e["ask"]/e["open"]-1:+.2%}' if "ask" in e else "—"})
+    for r in p["group_rows"]:
+        if r["date"] >= start and (r["date"], r["ticker"]) not in event_keys:
+            quotes.append({"日期": r["date"], "代码": r["ticker"], "状态": "缺同期观测"})
+    if quotes:
+        st.dataframe(quotes, hide_index=True)
+    else:
+        st.info(f"自 {start} 起记录。当前快照尚无信号后的实时报价。")
+    st.caption("本机在美股常规交易时段每分钟检查。识别开盘信号后，记录首次读到的 Nasdaq 实时买一、卖一和挂量，"
+               "网站随次晨模拟盘更新。时间为本机读到报价的时间。挂量、价差与网络延迟会影响实际成交，模型盈亏仍按开盘价计算。")
 
 
 def _paper(p):
@@ -79,6 +147,16 @@ def _rules(p):
 def _history(p):
     bt = p["backtest"]
     ui.section("历史回测", f"{bt['区间']} · {bt['股票数']:,} 只股票")
+    if "group_history" in p:
+        hist = []
+        for key, name in GROUPS.items():
+            h = p["group_history"][key]
+            hist.append({"独立模拟规则": name, "笔数": h["n"], "胜率": f'{h["win"]:.1%}',
+                         "全期盈亏（元）": round(h["pnl"]), "2026 年段盈亏（元）": round(h["late"]),
+                         "最大回撤（元）": round(h["dd"]), "去掉最赚六笔（元）": round(h["ex_best6"])})
+        st.dataframe(hist, hide_index=True)
+        st.caption("每组最多三仓，2026 年段从空仓单独计算。两个变体是复盘后提出的规则，历史成绩包含选规则的影响。")
+    st.markdown("**原策略全部信号（不限仓）**")
     st.markdown(f"策略共触发 **{bt['次数']} 次**，单笔平均收益 **{bt['平均']:+.1%}**，"
                 f"中位数 **{bt['中位数']:+.1%}**。去掉收益最高的 6 笔，平均收益为"
                 f" **{bt['去掉最好6笔后平均']:+.2%}**。")
@@ -98,6 +176,11 @@ def render():
     except (OSError, ValueError):
         st.warning("短线实验数据暂时无法读取，请稍后刷新。")
         return
-    _paper(p)
+    if "group_rows" in p:
+        _groups(p)
+        if st.checkbox("查看原策略累计曲线与原始成交"):
+            _paper(p)
+    else:
+        _paper(p)
     _rules(p)
     _history(p)

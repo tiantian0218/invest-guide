@@ -260,7 +260,7 @@ def _account_body(s):
         ui.section("登录后，这个工具会变成你自己的投资助理")
         _features([("专属信号", "按你的持仓算", "「今天」页的日签换成你自己的：该买什么、买多少、哪只个股该卖。"),
                    ("自动记账", "汇丰成交即入账", "成交邮件自动写进记录，持仓、盈亏、人民币和汇率一起算好。"),
-                   ("复盘", "照做了会怎样", "每月总结你的实际收益 vs 全部照做 vs 只定投指数，并检查仓位是否偏离。"),
+                   ("复盘", "查看原始建议", "回看当时的提示、后续价格和月度仓位。"),
                    ("AI 研究", "个股和问答", "输入股票名字就能得到多空辩论和操作建议，成绩公开打分。")])
         _login_box()
         return
@@ -356,7 +356,7 @@ def _account_body(s):
             st.caption("美股以美元交易，现价和成本保留美元；市值和盈亏按今日汇率折成人民币，灰色小字为美元。"
                        "价格为最近收盘价，每 15 分钟更新；以银行 App 显示为准。")
     if view == "复盘":
-        st.caption("照做了会怎样和每月总结。AI 对你个股的看法在「AI 研究」。")
+        st.caption("回看原始建议和每月总结。AI 对你个股的看法在「AI 研究」。")
         _whatif_box(s, owner)
         _monthly_box(s, owner)
     elif view == "记账":
@@ -581,64 +581,23 @@ def _whatif_box(s, owner):
         snap = s.get_paper(owner)
     except cloud_api.CloudError:
         return
-    w = ((snap or {}).get("payload") or {}).get("whatif")
-    if not w or not w.get("rows"):
+    w = ((snap or {}).get("payload") or {}).get("whatif") or {}
+    advice = [r for r in w.get("rows", []) if r["kind"] == "建议"]
+    if not advice:
         return
-    g = w["gap_usd"]
-    rate = w.get("usdcny") or 0
-
-    def pct(x):
-        return "—" if x is None else f'<span style="color:{UP if x >= 0 else DOWN}">{x:+.1%}</span>'
-
-    with st.expander(f"假如全部照做，现在会怎样（{w['since'][5:]} 起，截至美东 {w['asof'][5:]}）", expanded=False):
-        a, b, c = st.columns(3)
-        a.markdown(_card("给过的建议", f"{w['n_advice']} 条", f"照做了 {w['n_followed']} 条"), unsafe_allow_html=True)
-        if abs(g) < 0.01:
-            c_main, c_sub, color = "持平", "照做和实际没有差别", None
-        elif g > 0:
-            c_main, c_sub, color = _signed(-g * rate, "¥", 0), f"照做会多赚 ${g:,.2f}", DOWN
-        else:
-            c_main, c_sub, color = _signed(-g * rate, "¥", 0), f"你的做法多赚 ${-g:,.2f}", UP
-        b.markdown(_card("你的实际 vs 全部照做", c_main, c_sub, color), unsafe_allow_html=True)
-        unplanned = [r for r in w["rows"] if r["kind"] == "计划外"]
-        c.markdown(_card("计划外交易", f"{len(unplanned)} 笔", "和同样的钱买 QQQM 比较"), unsafe_allow_html=True)
-        if (curve := w.get("curve")) and len(curve) > 1:
-            import plotly.graph_objects as go
-            fig = go.Figure()
-            for key, name, color, dash in (("actual", "你的实际", "#2563eb", None), ("follow", "全部照做", "#f97316", "dot"),
-                                           ("dca", "只定投指数（70/30）", "#9ca3af", "dash")):
-                fig.add_scatter(x=[c["date"] for c in curve], y=[c[key] for c in curve], name=name,
-                                line=dict(color=color, dash=dash, width=2.5 if key == "actual" else 2))
-            fig.update_layout(height=260, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
-                              title=dict(text="三本账的浮动盈亏（美元）", font=dict(size=14)),
-                              legend=dict(orientation="h", y=-0.2), yaxis=dict(tickprefix="$"))
-            st.plotly_chart(fig, config={"displayModeBar": False})
-        stats = [x for x in w.get("stats", []) if any(x[k]["n"] for k in ("1天", "1周", "1月"))]
-        if stats:
-            st.markdown("**建议准不准**（买入类看之后涨没涨，卖出类看之后跌没跌）")
-            st.markdown("".join(
-                f'<div style="font-size:14px">{html.escape(x["signal"])}建议 {x["n"]} 条：'
-                + "，".join(f'{k}后对了 {x[k]["right"]}/{x[k]["n"]}' for k in ("1天", "1周", "1月") if x[k]["n"])
-                + "</div>" for x in stats), unsafe_allow_html=True)
-        body = ""
-        for r in w["rows"]:
-            tag = ('<span style="background:#fef3c7;color:#92400e;border-radius:4px;padding:0 4px;font-size:12px">计划外</span> '
-                   if r["kind"] == "计划外" else "")
-            h = r.get("h") or {}
-            cells = "".join(f'<td style="text-align:right">{pct(h.get(k))}</td>' for k in ("1天", "1周", "1月"))
-            body += (f'<tr style="border-top:1px solid #eef0f3"><td style="white-space:nowrap">{r["date"][5:]}</td>'
-                     f'<td>{tag}{html.escape(r["advice"])}<br><span style="color:#6b7280;font-size:12px">'
-                     f'你：{html.escape(r["did"])}</span></td>'
-                     f'{cells}<td style="text-align:right">{pct(r.get("total"))}</td></tr>'
-                     + (f'<tr><td></td><td colspan="5" style="font-size:13px;padding-bottom:6px">→ {html.escape(r["note"])}</td></tr>'
-                        if r.get("note") else ""))
-        th = "".join(f'<th style="text-align:right">{k}</th>' for k in ("1天", "1周", "1月", "至今"))
-        st.markdown('<div style="overflow-x:auto"><table style="width:100%;font-size:14px;border-collapse:collapse">'
-                    '<tr style="color:#6b7280;font-size:12px"><th style="text-align:left">日期</th>'
-                    f'<th style="text-align:left">建议 / 你的操作</th>{th}</tr>{body}</table></div>', unsafe_allow_html=True)
-        st.caption("怎么算的：按建议当晚的美股收盘价当作假想成交价；1天/1周/1月是之后第 1、5、21 个交易日的涨跌，“至今”到最新收盘价。"
-                   f"影响金额已扣佣金（按你历史成交的平均费率 {w.get('fee_rate', 0):.2%}）。计划外的买入和“同样的钱当天买 QQQM”比较；"
-                   "“只定投指数”是把你每笔买入的钱按 70/30 买 QQQM/SPYM。几天、几周的对比运气成分很大，看满几个月才有参考意义。")
+    with st.expander(f"建议复盘 · {w['since']} 至 {w['asof']}", expanded=False):
+        st.markdown("**当时给过哪些建议，价格后来怎么走？**")
+        st.caption("旧版“全部照做”把同一持仓的重复提醒逐条计入，还可能让模拟卖出超过持股数。"
+                   "组合排名已撤下。下表保留原始建议，收益栏是从提醒对应交易日收盘算起的标的涨跌。")
+        rows = []
+        for r in advice:
+            row = {"提醒日期": r["date"], "对应交易日": r.get("session"), "原始建议": r["advice"]}
+            for key, label in (("1天", "1 日后"), ("1周", "5 日后"), ("1月", "21 日后")):
+                value = (r.get("h") or {}).get(key)
+                row[label] = "—" if value is None else f"{value:+.2%}"
+            rows.append(row)
+        st.dataframe(rows, hide_index=True)
+        st.caption("同一交易日或同一持仓可能有多条提醒。可选退出、分周买入和风险控制各有目的，单笔执行请以成交单核实。")
 
 
 def _monthly_box(s, owner):
@@ -652,15 +611,15 @@ def _monthly_box(s, owner):
     rate = r.get("usdcny") or 0
     partial = f"（截至 {r['asof'][5:]}）" if r["asof"][:7] == r["month"] else ""
     with st.expander(f"月度复盘 · {r['month']}{partial}", expanded=False):
-        cols = st.columns(3)
-        for col, (k, name) in zip(cols, (("actual", "你的实际"), ("follow", "全部照做"), ("dca", "只定投指数"))):
+        cols = st.columns(2)
+        for col, (k, name) in zip(cols, (("actual", "你的实际"), ("dca", "按每笔买入金额配指数"))):
             v = r["pnl"][k]
             col.markdown(_card(f"{name} · 本月", _signed(v * rate, "¥", 0), _signed(v, "$", 2), UP if v >= 0 else DOWN),
                          unsafe_allow_html=True)
         if r.get("market"):
             st.caption("同期市场：" + "，".join(f"{t} {v:+.1%}" for t, v in r["market"].items())
                        + "。一个月的涨跌基本是运气，长期坚持才看得出差别。")
-        if c := r.get("coach"):
+        if "follow" not in r["pnl"] and (c := r.get("coach")):
             ui.card(f'<div class="ui-note">AI 教练点评（Grok）</div>'
                     f'<div style="font-size:14px;line-height:1.8"><b>做得好：</b>{html.escape(c["good"])}'
                     + (f'<br><b>可以改进：</b>{html.escape(c["improve"])}' if c.get("improve") else "")
@@ -677,8 +636,7 @@ def _monthly_box(s, owner):
         if len(r.get("history", [])) > 1:
             import plotly.graph_objects as go
             fig = go.Figure()
-            for key, name, color in (("actual", "你的实际", "#2563eb"), ("follow", "全部照做", "#f97316"),
-                                     ("dca", "只定投指数", "#9ca3af")):
+            for key, name, color in (("actual", "你的实际", "#2563eb"), ("dca", "按每笔买入金额配指数", "#9ca3af")):
                 fig.add_bar(x=[h["month"] for h in r["history"]], y=[h[key] for h in r["history"]], name=name,
                             marker_color=color)
             fig.update_layout(height=240, margin=dict(l=0, r=0, t=30, b=0), barmode="group",
