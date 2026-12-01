@@ -17,6 +17,8 @@ import macro
 import market_data
 import signals
 import site_account
+import decision_journal
+import site_decisions
 import site_lab
 import site_macro
 import site_short
@@ -24,7 +26,7 @@ import site_today
 import site_ui
 
 # Streamlit Cloud 拉到新代码后只重新执行本文件，已导入的本地模块会一直是旧版，直到应用重启。
-for _mod in (market_data, signals, invest, cloud_api, macro, lessons, site_ui, site_account, site_macro, site_today,
+for _mod in (market_data, signals, invest, cloud_api, macro, lessons, site_ui, decision_journal, site_decisions, site_account, site_macro, site_today,
              site_lab, site_short):
     _mtime = Path(_mod.__file__).stat().st_mtime
     if getattr(_mod, "_loaded_mtime", None) != _mtime:

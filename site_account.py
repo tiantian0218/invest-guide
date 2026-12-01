@@ -304,8 +304,8 @@ def _account_body(s):
     if not dep and not tr:
         st.markdown("这个账户还没有记录。" if readonly else
                     "还没有记录。钱到账后先在下面**记一笔入金**，买入成交后**记一笔成交**。")
-        views = ["记账"] + ([] if readonly else ["自动记账与共享"])
-        view = ui.pills("看什么", views, key="acct_view_empty", default="记账", label_visibility="collapsed")
+        views = ["记账", "复盘"] + ([] if readonly else ["自动记账与共享"])
+        view = ui.pills("看什么", views, key="acct_view_empty", default="复盘" if st.query_params.get("view")=="review" else "记账", label_visibility="collapsed")
     else:
         pnl_usd = sm["total"] - sm["in_usd"]
         pct_usd = pnl_usd / sm["in_usd"] * 100 if sm["in_usd"] else 0.0
@@ -330,7 +330,7 @@ def _account_body(s):
                        unsafe_allow_html=True)
             c.markdown(_card("可用现金", _money(sm["cash"]), "美元"), unsafe_allow_html=True)
         views = ["持仓", "复盘", "记账"] + ([] if readonly else ["自动记账与共享"])
-        view = ui.pills("看什么", views, key="acct_view", default="持仓", label_visibility="collapsed")
+        view = ui.pills("看什么", views, key="acct_view", default="复盘" if st.query_params.get("view")=="review" else "持仓", label_visibility="collapsed")
         if view == "持仓" and len(pos):
             rate = usdcny or 0
             rows = []
@@ -356,8 +356,14 @@ def _account_body(s):
             st.caption("美股以美元交易，现价和成本保留美元；市值和盈亏按今日汇率折成人民币，灰色小字为美元。"
                        "价格为最近收盘价，每 15 分钟更新；以银行 App 显示为准。")
     if view == "复盘":
-        st.caption("回看原始建议和每月总结。AI 对你个股的看法在「AI 研究」。")
-        _whatif_box(s, owner)
+        import site_decisions
+        try:
+            review_payload = ((s.get_paper(owner) or {}).get("payload") or {})
+        except cloud_api.CloudError as exc:
+            st.error(f"复盘记录读取失败，请刷新重试。{exc}")
+            return
+        site_decisions.render(s,owner,tr,readonly,review_payload)
+        _whatif_box(review_payload)
         _monthly_box(s, owner)
     elif view == "记账":
         if readonly:
@@ -576,16 +582,12 @@ def signal_card(sig, updated_at, confidence=None, stars=None):
                "信号全部来自写死的规则，不构成投资建议；工具不会替你下单。")
 
 
-def _whatif_box(s, owner):
-    try:
-        snap = s.get_paper(owner)
-    except cloud_api.CloudError:
-        return
-    w = ((snap or {}).get("payload") or {}).get("whatif") or {}
+def _whatif_box(payload):
+    w = payload.get("whatif") or {}
     advice = [r for r in w.get("rows", []) if r["kind"] == "建议"]
     if not advice:
         return
-    with st.expander(f"建议复盘 · {w['since']} 至 {w['asof']}", expanded=False):
+    with st.expander(f"原始提醒日志 · {w['since']} 至 {w['asof']}", expanded=False):
         st.markdown("**当时给过哪些建议，价格后来怎么走？**")
         st.caption("旧版“全部照做”把同一持仓的重复提醒逐条计入，还可能让模拟卖出超过持股数。"
                    "组合排名已撤下。下表保留原始建议，收益栏是从提醒对应交易日收盘算起的标的涨跌。")
@@ -625,7 +627,7 @@ def _monthly_box(s, owner):
                     + (f'<br><b>可以改进：</b>{html.escape(c["improve"])}' if c.get("improve") else "")
                     + f'<br><b>下个月记住：</b>{html.escape(c["next"])}</div>', f"border-left:3px solid {ui.ACT}")
         if r["n_advice"]:
-            st.markdown(f"**照做情况**：{r['n_advice']} 条建议照做了 {r['n_followed']} 条")
+            st.caption(f"原始日志共 {r['n_advice']} 条提醒。独立分歧笔数见上方分歧复盘。")
         for x in r.get("missed", []) + [f"计划外：{u}" for u in r.get("unplanned", [])]:
             st.markdown(f'<div style="font-size:14px;color:#4b5563">· {html.escape(x)}</div>', unsafe_allow_html=True)
         st.markdown("**仓位检查**")
@@ -747,11 +749,9 @@ def _ai_desk(s):
         q = st.text_input("内容", placeholder="个股研究：输入名字或代码，如 英伟达、AAPL；问问题：如 为什么利率涨了纳指会跌？",
                           label_visibility="collapsed")
         if st.form_submit_button("提交", type="primary") and q.strip():
-            fresh = (s.get_paper() or {}).get("payload") or {}
-            fresh["requests"] = (fresh.get("requests") or [])[-29:] + [{
-                "id": secrets.token_hex(4), "kind": "research" if kind == "个股研究" else "ask", "q": q.strip()[:200],
-                "at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat()}]
-            s.put_paper(fresh)
+            entry = {"id": secrets.token_hex(4), "kind": "research" if kind == "个股研究" else "ask",
+                     "q": q.strip()[:200], "at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat()}
+            s.edit_paper(lambda p: p.update(requests=(p.get("requests") or [])[-29:] + [entry]))
             st.rerun()
     st.caption("你的 Mac 每 2 分钟看一次有没有新问题；个股研究要 6 次 AI 调用，大约 3–5 分钟。"
                "Mac 需要开机，并连着能访问网站数据库的网络（目前公司网络可以）。")

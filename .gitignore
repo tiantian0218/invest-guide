@@ -32,3 +32,5 @@
 !data/ai_daily.json
 !site_short.py
 !public/short_term.json
+!decision_journal.py
+!site_decisions.py

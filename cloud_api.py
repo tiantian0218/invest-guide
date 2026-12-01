@@ -4,6 +4,7 @@
 anon_key 是可公开的前端密钥，数据隔离靠数据库的行级安全规则；service_role 密钥永远不要放进来。
 """
 import json
+from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -174,9 +175,25 @@ class Session:
         return self._req("DELETE", f"shares?id=eq.{int(share_id)}")
 
     # ------------------------------------------------ 短线模拟盘快照（需先运行 cloud/short_term.sql）
-    def put_paper(self, payload):
-        return self._req("POST", "paper?on_conflict=user_id", json=[{"payload": payload, "updated_at": datetime.now(timezone.utc).isoformat()}],
-                         prefer="resolution=merge-duplicates,return=minimal")
+    def edit_paper(self, edit):
+        """Apply a repeatable edit to the owner's JSON, preserving concurrent worker and UI writes."""
+        for _ in range(6):
+            row = self.get_paper()
+            old = (row or {}).get("payload") or {}
+            new = deepcopy(old)
+            edit(new)
+            if new == old:
+                return
+            body = {"payload": new, "updated_at": datetime.now(timezone.utc).isoformat()}
+            if row:
+                query = {"user_id": "eq." + self.uid, "updated_at": "eq." + row["updated_at"], "select": "updated_at"}
+                changed = self._req("PATCH", "paper", params=query, json=body)
+            else:
+                changed = self._req("POST", "paper?on_conflict=user_id&select=updated_at", json=[body],
+                                    prefer="resolution=ignore-duplicates,return=representation")
+            if changed:
+                return
+        raise CloudError("账户同时有多次更新，请重试。")
 
     def get_paper(self, owner=None):
         """返回 {payload, updated_at}；表不存在或没有数据时返回 None。"""
