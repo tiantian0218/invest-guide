@@ -1,10 +1,11 @@
 """Account-scoped decisions and matched-capital, daily close-to-close valuation."""
 from collections import defaultdict
 from functools import lru_cache
+import json
 import math
+from pathlib import Path
 import re
 
-import exchange_calendars as xc
 import pandas as pd
 import requests
 
@@ -21,13 +22,46 @@ def today():
     return pd.Timestamp.now(tz="America/New_York").date().isoformat()
 
 
+class NYSECalendar:
+    def __init__(self):
+        path = Path(__file__).resolve().parent / "public" / "nyse_calendar.json"
+        self.rules = json.loads(path.read_text())
+        self.days = pd.bdate_range(self.rules["start"], self.rules["end"]).difference(pd.to_datetime(self.rules["closed"]))
+
+    def position(self, day):
+        date = pd.Timestamp(day)
+        if not pd.Timestamp(self.rules["start"]) <= date <= self.days[-1]:
+            raise ValueError("该日期超出已核对的美股交易日历。")
+        return self.days.searchsorted(date)
+
+    def date_to_session(self, day):
+        return self.days[self.position(day)]
+
+    def session_offset(self, day, count):
+        pos = self.position(day) + count
+        if pos >= len(self.days):
+            raise ValueError("复盘日超出已核对的美股交易日历。")
+        return self.days[pos]
+
+    def sessions_in_range(self, start, end):
+        return self.days[self.position(start):self.position(end)+1]
+
+    def session_open(self, day):
+        clock = self.rules["special_open"].get(day, "09:30")
+        return pd.Timestamp(f"{day} {clock}", tz="America/New_York").tz_convert("UTC")
+
+    def session_close(self, day):
+        clock = self.rules["special_close"].get(day, "16:00")
+        return pd.Timestamp(f"{day} {clock}", tz="America/New_York").tz_convert("UTC")
+
+
 @lru_cache(1)
 def calendar():
-    return xc.get_calendar("XNYS", start="1990-01-01", end=f"{pd.Timestamp.now().year+15}-12-31")
+    return NYSECalendar()
 
 
 def session(date):
-    return calendar().date_to_session(pd.Timestamp(date), direction="next").strftime("%F")
+    return calendar().date_to_session(pd.Timestamp(date)).strftime("%F")
 
 
 def effective_day(day, stamp=None):
