@@ -1,72 +1,97 @@
 {
-  "asof": "2026-12-01",
+  "asof": "2026-12-02",
   "n_stocks": 2204,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "ABTC",
-      "close": 5.83,
-      "trigger": 6.12,
-      "big_day": 0.4467,
-      "vol_x": 7.2
+      "ticker": "GENVR",
+      "close": 3.95,
+      "trigger": 4.15,
+      "big_day": 0.3472,
+      "vol_x": 4.2
     },
     {
-      "ticker": "AGCC",
-      "close": 12.13,
-      "trigger": 12.74,
-      "big_day": 0.2891,
-      "vol_x": 3.6
+      "ticker": "TVGN",
+      "close": 9.22,
+      "trigger": 9.68,
+      "big_day": 0.2841,
+      "vol_x": 3.3
     },
     {
-      "ticker": "DJTWW",
-      "close": 2.26,
-      "trigger": 2.37,
-      "big_day": 0.2556,
-      "vol_x": 4.7
-    },
-    {
-      "ticker": "LIND",
-      "close": 40.36,
-      "trigger": 42.38,
-      "big_day": 0.2484,
-      "vol_x": 4.4
+      "ticker": "MAAS",
+      "close": 12.83,
+      "trigger": 13.47,
+      "big_day": 0.2678,
+      "vol_x": 3.7
     },
     {
       "ticker": "AIFU",
-      "close": 11.41,
-      "trigger": 11.98,
+      "close": 11.03,
+      "trigger": 11.58,
       "big_day": 0.1898,
-      "vol_x": 4.7
+      "vol_x": 5.3
     },
     {
-      "ticker": "AUXX",
-      "close": 2.85,
-      "trigger": 2.99,
-      "big_day": 0.1632,
-      "vol_x": 8.4
+      "ticker": "NWL",
+      "close": 6.9,
+      "trigger": 7.25,
+      "big_day": 0.1775,
+      "vol_x": 4.3
+    },
+    {
+      "ticker": "APXC",
+      "close": 4.0,
+      "trigger": 4.2,
+      "big_day": 0.1461,
+      "vol_x": 3.3
+    },
+    {
+      "ticker": "SI",
+      "close": 23.83,
+      "trigger": 25.02,
+      "big_day": 0.1386,
+      "vol_x": 4.0
+    },
+    {
+      "ticker": "IMC",
+      "close": 8.13,
+      "trigger": 8.54,
+      "big_day": 0.1061,
+      "vol_x": 4.1
     }
   ],
   "stats": {
-    "信号": 13,
+    "信号": 14,
     "已卖出": 11,
-    "持有中": 2,
+    "持有中": 3,
     "胜率": 0.2727272727272727,
     "平均": -0.05476626643477262,
     "中位数": -0.0500645896155833,
-    "理论账盈亏": -1199.472223367667,
-    "实际账笔数": 10,
-    "实际账盈亏": -1558.1950642790914,
+    "理论账盈亏": -1931.2361145470818,
+    "实际账笔数": 11,
+    "实际账盈亏": -2289.9589554585064,
     "实际账已实现": -961.1517716939234
   },
   "trades": [
+    {
+      "date": "2026-12-02",
+      "ticker": "DJTWW",
+      "entry": 6.85,
+      "exit_date": null,
+      "exit": null,
+      "ret": -0.7052,
+      "pnl": -705.19,
+      "status": "持有中",
+      "real": true
+    },
     {
       "date": "2026-11-27",
       "ticker": "CORZW",
       "entry": 14.0,
       "exit_date": null,
       "exit": null,
-      "ret": -0.5823,
-      "pnl": -582.29,
+      "ret": -0.5623,
+      "pnl": -562.29,
       "status": "持有中",
       "real": true
     },
@@ -76,8 +101,8 @@
       "entry": 19.73,
       "exit_date": null,
       "exit": null,
-      "ret": -0.0148,
-      "pnl": -14.76,
+      "ret": -0.0613,
+      "pnl": -61.33,
       "status": "持有中",
       "real": true
     },
@@ -516,21 +541,21 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": -14.757568762710502,
+        "pnl": -61.33169248382664,
         "taken": true
       },
       "excluded": false,
       "flags": [],
       "cap": {
         "phase": 2,
-        "end": "2026-11-30",
-        "pnl": -14.757568762710502,
+        "end": "2026-12-02",
+        "pnl": -61.331692483826636,
         "taken": true
       },
       "stop": {
         "phase": 2,
-        "end": "2026-11-30",
-        "pnl": -14.757568762710502,
+        "end": "2026-12-02",
+        "pnl": -61.331692483826636,
         "taken": true
       }
     },
@@ -541,11 +566,29 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": -582.2857238224575,
+        "pnl": -562.2857088361467,
         "taken": true
       },
       "excluded": true,
       "quote_note": "开 14.000 / 高 4.710 / 低 3.980 美元",
+      "flags": [
+        "权证",
+        "此前日线异常",
+        "信号日日线异常"
+      ]
+    },
+    {
+      "date": "2026-12-02",
+      "ticker": "DJTWW",
+      "gap": 2.0309734219195503,
+      "base": {
+        "phase": 2,
+        "end": null,
+        "pnl": -705.1897824446097,
+        "taken": true
+      },
+      "excluded": true,
+      "quote_note": "开 6.850 / 高 2.430 / 低 2.000 美元",
       "flags": [
         "权证",
         "此前日线异常",
