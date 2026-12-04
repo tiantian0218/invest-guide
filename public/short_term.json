@@ -1,86 +1,104 @@
 {
-  "asof": "2026-12-02",
+  "asof": "2026-12-03",
   "n_stocks": 2204,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "GENVR",
-      "close": 3.95,
-      "trigger": 4.15,
-      "big_day": 0.3472,
-      "vol_x": 4.2
+      "ticker": "ABTC",
+      "close": 5.01,
+      "trigger": 5.26,
+      "big_day": 0.4467,
+      "vol_x": 3.2
     },
     {
       "ticker": "TVGN",
-      "close": 9.22,
-      "trigger": 9.68,
+      "close": 9.79,
+      "trigger": 10.28,
       "big_day": 0.2841,
-      "vol_x": 3.3
+      "vol_x": 3.6
     },
     {
-      "ticker": "MAAS",
-      "close": 12.83,
-      "trigger": 13.47,
-      "big_day": 0.2678,
-      "vol_x": 3.7
+      "ticker": "CBIO",
+      "close": 23.27,
+      "trigger": 24.43,
+      "big_day": 0.2345,
+      "vol_x": 4.9
     },
     {
       "ticker": "AIFU",
-      "close": 11.03,
-      "trigger": 11.58,
+      "close": 11.29,
+      "trigger": 11.85,
       "big_day": 0.1898,
-      "vol_x": 5.3
+      "vol_x": 5.0
     },
     {
-      "ticker": "NWL",
-      "close": 6.9,
-      "trigger": 7.25,
-      "big_day": 0.1775,
-      "vol_x": 4.3
+      "ticker": "XNDU",
+      "close": 3.0,
+      "trigger": 3.15,
+      "big_day": 0.1852,
+      "vol_x": 3.0
     },
     {
-      "ticker": "APXC",
-      "close": 4.0,
-      "trigger": 4.2,
-      "big_day": 0.1461,
+      "ticker": "RGTI",
+      "close": 12.03,
+      "trigger": 12.63,
+      "big_day": 0.1612,
+      "vol_x": 3.1
+    },
+    {
+      "ticker": "QBTS",
+      "close": 10.64,
+      "trigger": 11.17,
+      "big_day": 0.1343,
+      "vol_x": 3.1
+    },
+    {
+      "ticker": "ADTN",
+      "close": 5.83,
+      "trigger": 6.12,
+      "big_day": 0.1342,
+      "vol_x": 3.0
+    },
+    {
+      "ticker": "QUBT",
+      "close": 6.21,
+      "trigger": 6.52,
+      "big_day": 0.1189,
       "vol_x": 3.3
-    },
-    {
-      "ticker": "SI",
-      "close": 23.83,
-      "trigger": 25.02,
-      "big_day": 0.1386,
-      "vol_x": 4.0
-    },
-    {
-      "ticker": "IMC",
-      "close": 8.13,
-      "trigger": 8.54,
-      "big_day": 0.1061,
-      "vol_x": 4.1
     }
   ],
   "stats": {
-    "信号": 14,
-    "已卖出": 11,
+    "信号": 15,
+    "已卖出": 12,
     "持有中": 3,
-    "胜率": 0.2727272727272727,
-    "平均": -0.05476626643477262,
-    "中位数": -0.0500645896155833,
-    "理论账盈亏": -1931.2361145470818,
-    "实际账笔数": 11,
-    "实际账盈亏": -2289.9589554585064,
-    "实际账已实现": -961.1517716939234
+    "胜率": 0.25,
+    "平均": -0.054599651985297225,
+    "中位数": -0.05141574132832555,
+    "理论账盈亏": -1939.745021628748,
+    "实际账笔数": 12,
+    "实际账盈亏": -2298.467862540172,
+    "实际账已实现": -1013.9186647349912
   },
   "trades": [
+    {
+      "date": "2026-12-03",
+      "ticker": "IMC",
+      "entry": 8.59,
+      "exit_date": null,
+      "exit": null,
+      "ret": 0.0191,
+      "pnl": 19.12,
+      "status": "持有中",
+      "real": true
+    },
     {
       "date": "2026-12-02",
       "ticker": "DJTWW",
       "entry": 6.85,
       "exit_date": null,
       "exit": null,
-      "ret": -0.7052,
-      "pnl": -705.19,
+      "ret": -0.7242,
+      "pnl": -724.17,
       "status": "持有中",
       "real": true
     },
@@ -90,8 +108,8 @@
       "entry": 14.0,
       "exit_date": null,
       "exit": null,
-      "ret": -0.5623,
-      "pnl": -562.29,
+      "ret": -0.5795,
+      "pnl": -579.5,
       "status": "持有中",
       "real": true
     },
@@ -99,11 +117,11 @@
       "date": "2026-11-25",
       "ticker": "PHOE",
       "entry": 19.73,
-      "exit_date": null,
-      "exit": null,
-      "ret": -0.0613,
-      "pnl": -61.33,
-      "status": "持有中",
+      "exit_date": "2026-12-03",
+      "exit": 18.75,
+      "ret": -0.0528,
+      "pnl": -52.77,
+      "status": "已卖出",
       "real": true
     },
     {
@@ -539,23 +557,23 @@
       "ticker": "PHOE",
       "gap": 0.0526540126716321,
       "base": {
-        "phase": 2,
-        "end": null,
-        "pnl": -61.33169248382664,
+        "phase": 0,
+        "end": "2026-12-03",
+        "pnl": -52.76689304106785,
         "taken": true
       },
       "excluded": false,
       "flags": [],
       "cap": {
-        "phase": 2,
-        "end": "2026-12-02",
-        "pnl": -61.331692483826636,
+        "phase": 0,
+        "end": "2026-12-03",
+        "pnl": -52.76689304106785,
         "taken": true
       },
       "stop": {
-        "phase": 2,
-        "end": "2026-12-02",
-        "pnl": -61.331692483826636,
+        "phase": 0,
+        "end": "2026-12-03",
+        "pnl": -52.76689304106785,
         "taken": true
       }
     },
@@ -566,7 +584,7 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": -562.2857088361467,
+        "pnl": -579.5000070844377,
         "taken": true
       },
       "excluded": true,
@@ -584,7 +602,7 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": -705.1897824446097,
+        "pnl": -724.1678842024961,
         "taken": true
       },
       "excluded": true,
@@ -593,6 +611,21 @@
         "权证",
         "此前日线异常",
         "信号日日线异常"
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "ticker": "IMC",
+      "gap": 0.0565805697013332,
+      "base": {
+        "phase": 2,
+        "end": null,
+        "pnl": 19.11869348175277,
+        "taken": true
+      },
+      "excluded": true,
+      "flags": [
+        "此前日线异常"
       ]
     }
   ],
@@ -622,5 +655,19 @@
       "late": -717.9706119622772
     }
   },
-  "observed_quotes": []
+  "observed_quotes": [
+    {
+      "date": "2026-12-03",
+      "ticker": "IMC",
+      "open": 8.59000015258789,
+      "gap": 0.056580569701333294,
+      "state": "observed",
+      "signal_at": "2026-12-03T15:06:51+00:00",
+      "observed_at": "2026-12-03T15:06:54+00:00",
+      "bid": 8.22,
+      "ask": 9.16,
+      "ask_size": 100.0,
+      "bid_size": 100.0
+    }
+  ]
 }
