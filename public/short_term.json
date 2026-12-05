@@ -1,83 +1,62 @@
 {
-  "asof": "2026-12-03",
+  "asof": "2026-12-04",
   "n_stocks": 2204,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "ABTC",
-      "close": 5.01,
-      "trigger": 5.26,
-      "big_day": 0.4467,
-      "vol_x": 3.2
+      "ticker": "PSNY",
+      "close": 2.83,
+      "trigger": 2.97,
+      "big_day": 0.2864,
+      "vol_x": 4.5
     },
     {
-      "ticker": "TVGN",
-      "close": 9.79,
-      "trigger": 10.28,
-      "big_day": 0.2841,
-      "vol_x": 3.6
+      "ticker": "ATRC",
+      "close": 66.02,
+      "trigger": 69.32,
+      "big_day": 0.2389,
+      "vol_x": 3.5
     },
     {
-      "ticker": "CBIO",
-      "close": 23.27,
-      "trigger": 24.43,
-      "big_day": 0.2345,
-      "vol_x": 4.9
+      "ticker": "ALVO",
+      "close": 4.21,
+      "trigger": 4.42,
+      "big_day": 0.1926,
+      "vol_x": 7.5
     },
     {
-      "ticker": "AIFU",
-      "close": 11.29,
-      "trigger": 11.85,
-      "big_day": 0.1898,
-      "vol_x": 5.0
+      "ticker": "SI",
+      "close": 26.55,
+      "trigger": 27.88,
+      "big_day": 0.1386,
+      "vol_x": 4.0
     },
     {
-      "ticker": "XNDU",
-      "close": 3.0,
-      "trigger": 3.15,
-      "big_day": 0.1852,
-      "vol_x": 3.0
+      "ticker": "MOBI",
+      "close": 18.18,
+      "trigger": 19.09,
+      "big_day": 0.1147,
+      "vol_x": 4.1
     },
     {
-      "ticker": "RGTI",
-      "close": 12.03,
-      "trigger": 12.63,
-      "big_day": 0.1612,
-      "vol_x": 3.1
-    },
-    {
-      "ticker": "QBTS",
-      "close": 10.64,
-      "trigger": 11.17,
-      "big_day": 0.1343,
-      "vol_x": 3.1
-    },
-    {
-      "ticker": "ADTN",
-      "close": 5.83,
-      "trigger": 6.12,
-      "big_day": 0.1342,
-      "vol_x": 3.0
-    },
-    {
-      "ticker": "QUBT",
-      "close": 6.21,
-      "trigger": 6.52,
-      "big_day": 0.1189,
-      "vol_x": 3.3
+      "ticker": "PTRN",
+      "close": 22.73,
+      "trigger": 23.87,
+      "big_day": 0.1119,
+      "vol_x": 4.3
     }
   ],
   "stats": {
     "信号": 15,
-    "已卖出": 12,
-    "持有中": 3,
-    "胜率": 0.25,
-    "平均": -0.054599651985297225,
-    "中位数": -0.05141574132832555,
-    "理论账盈亏": -1939.745021628748,
+    "已卖出": 13,
+    "持有中": 2,
+    "胜率": 0.23076923076923078,
+    "平均": -0.050630447986428205,
+    "中位数": -0.0500645896155833,
+    "理论账盈亏": -1303.3195969770431,
     "实际账笔数": 12,
-    "实际账盈亏": -2298.467862540172,
-    "实际账已实现": -1013.9186647349912
+    "实际账盈亏": -1662.0424378884677,
+    "实际账已实现": -1016.9186647349912
   },
   "trades": [
     {
@@ -86,8 +65,8 @@
       "entry": 8.59,
       "exit_date": null,
       "exit": null,
-      "ret": 0.0191,
-      "pnl": 19.12,
+      "ret": 0.0878,
+      "pnl": 87.8,
       "status": "持有中",
       "real": true
     },
@@ -97,8 +76,8 @@
       "entry": 6.85,
       "exit_date": null,
       "exit": null,
-      "ret": -0.7242,
-      "pnl": -724.17,
+      "ret": -0.7329,
+      "pnl": -732.93,
       "status": "持有中",
       "real": true
     },
@@ -106,11 +85,11 @@
       "date": "2026-11-27",
       "ticker": "CORZW",
       "entry": 14.0,
-      "exit_date": null,
-      "exit": null,
-      "ret": -0.5795,
-      "pnl": -579.5,
-      "status": "持有中",
+      "exit_date": "2026-12-04",
+      "exit": 14.0,
+      "ret": -0.003,
+      "pnl": -3.0,
+      "status": "已卖出",
       "real": true
     },
     {
@@ -582,9 +561,9 @@
       "ticker": "CORZW",
       "gap": 2.365384738826192,
       "base": {
-        "phase": 2,
-        "end": null,
-        "pnl": -579.5000070844377,
+        "phase": 0,
+        "end": "2026-12-04",
+        "pnl": -3.0,
         "taken": true
       },
       "excluded": true,
@@ -602,7 +581,7 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": -724.1678842024961,
+        "pnl": -732.9270000586823,
         "taken": true
       },
       "excluded": true,
@@ -620,7 +599,7 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": 19.11869348175277,
+        "pnl": 87.80322690520592,
         "taken": true
       },
       "excluded": true,
