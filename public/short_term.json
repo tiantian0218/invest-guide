@@ -1,49 +1,14 @@
 {
-  "asof": "2026-12-04",
+  "asof": "2026-12-07",
   "n_stocks": 2204,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "PSNY",
-      "close": 2.83,
-      "trigger": 2.97,
-      "big_day": 0.2864,
-      "vol_x": 4.5
-    },
-    {
-      "ticker": "ATRC",
-      "close": 66.02,
-      "trigger": 69.32,
-      "big_day": 0.2389,
-      "vol_x": 3.6
-    },
-    {
-      "ticker": "ALVO",
-      "close": 4.21,
-      "trigger": 4.42,
-      "big_day": 0.1926,
-      "vol_x": 7.5
-    },
-    {
-      "ticker": "SI",
-      "close": 26.55,
-      "trigger": 27.88,
-      "big_day": 0.1386,
-      "vol_x": 4.0
-    },
-    {
-      "ticker": "MOBI",
-      "close": 18.18,
-      "trigger": 19.09,
-      "big_day": 0.1147,
-      "vol_x": 4.1
-    },
-    {
-      "ticker": "PTRN",
-      "close": 22.73,
-      "trigger": 23.87,
-      "big_day": 0.1119,
-      "vol_x": 4.3
+      "ticker": "INDP",
+      "close": 4.2,
+      "trigger": 4.41,
+      "big_day": 0.2651,
+      "vol_x": 3.1
     }
   ],
   "stats": {
@@ -53,9 +18,9 @@
     "胜率": 0.23076923076923078,
     "平均": -0.050630447986428205,
     "中位数": -0.0500645896155833,
-    "理论账盈亏": -1303.3195969770431,
+    "理论账盈亏": -1315.6272606751606,
     "实际账笔数": 12,
-    "实际账盈亏": -1662.0424378884677,
+    "实际账盈亏": -1674.3501015865852,
     "实际账已实现": -1016.9186647349912
   },
   "trades": [
@@ -65,8 +30,8 @@
       "entry": 8.59,
       "exit_date": null,
       "exit": null,
-      "ret": 0.0878,
-      "pnl": 87.8,
+      "ret": 0.1018,
+      "pnl": 101.77,
       "status": "持有中",
       "real": true
     },
@@ -76,8 +41,8 @@
       "entry": 6.85,
       "exit_date": null,
       "exit": null,
-      "ret": -0.7329,
-      "pnl": -732.93,
+      "ret": -0.7592,
+      "pnl": -759.2,
       "status": "持有中",
       "real": true
     },
@@ -581,7 +546,7 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": -732.9270000586823,
+        "pnl": -759.2043824328733,
         "taken": true
       },
       "excluded": true,
@@ -599,7 +564,7 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": 87.80322690520592,
+        "pnl": 101.77294558127936,
         "taken": true
       },
       "excluded": true,
