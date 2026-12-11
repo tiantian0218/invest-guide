@@ -1,21 +1,14 @@
 {
-  "asof": "2026-12-09",
+  "asof": "2026-12-10",
   "n_stocks": 2204,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "MBX",
-      "close": 80.38,
-      "trigger": 84.4,
-      "big_day": 0.6407,
-      "vol_x": 13.6
-    },
-    {
-      "ticker": "VAC",
-      "close": 120.66,
-      "trigger": 126.69,
-      "big_day": 0.105,
-      "vol_x": 3.3
+      "ticker": "VKTX",
+      "close": 40.39,
+      "trigger": 42.41,
+      "big_day": 0.1557,
+      "vol_x": 4.5
     }
   ],
   "stats": {
