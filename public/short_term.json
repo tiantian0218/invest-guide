@@ -1,38 +1,122 @@
 {
-  "asof": "2026-12-10",
+  "asof": "2026-12-11",
   "n_stocks": 2204,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "VKTX",
-      "close": 40.39,
-      "trigger": 42.41,
-      "big_day": 0.1557,
-      "vol_x": 4.5
+      "ticker": "MBX",
+      "close": 78.91,
+      "trigger": 82.86,
+      "big_day": 0.6407,
+      "vol_x": 3.1
+    },
+    {
+      "ticker": "SFIX",
+      "close": 3.45,
+      "trigger": 3.62,
+      "big_day": 0.5541,
+      "vol_x": 12.1
+    },
+    {
+      "ticker": "ALMS",
+      "close": 4.19,
+      "trigger": 4.4,
+      "big_day": 0.2736,
+      "vol_x": 3.9
+    },
+    {
+      "ticker": "MEI",
+      "close": 5.46,
+      "trigger": 5.73,
+      "big_day": 0.261,
+      "vol_x": 5.9
+    },
+    {
+      "ticker": "OPI",
+      "close": 14.5,
+      "trigger": 15.23,
+      "big_day": 0.1722,
+      "vol_x": 28.0
+    },
+    {
+      "ticker": "ANNX",
+      "close": 3.04,
+      "trigger": 3.19,
+      "big_day": 0.1692,
+      "vol_x": 3.7
+    },
+    {
+      "ticker": "SLNHP",
+      "close": 10.16,
+      "trigger": 10.67,
+      "big_day": 0.1678,
+      "vol_x": 3.3
+    },
+    {
+      "ticker": "FBYD",
+      "close": 3.76,
+      "trigger": 3.95,
+      "big_day": 0.136,
+      "vol_x": 6.1
+    },
+    {
+      "ticker": "LTGO",
+      "close": 11.74,
+      "trigger": 12.33,
+      "big_day": 0.1181,
+      "vol_x": 8.4
+    },
+    {
+      "ticker": "RVMDW",
+      "close": 8.31,
+      "trigger": 8.73,
+      "big_day": 0.1137,
+      "vol_x": 5.4
+    },
+    {
+      "ticker": "VLRS",
+      "close": 8.58,
+      "trigger": 9.01,
+      "big_day": 0.11,
+      "vol_x": 3.6
+    },
+    {
+      "ticker": "KRSA",
+      "close": 42.19,
+      "trigger": 44.3,
+      "big_day": 0.1016,
+      "vol_x": 20.8
+    },
+    {
+      "ticker": "CD",
+      "close": 3.92,
+      "trigger": 4.12,
+      "big_day": 0.1011,
+      "vol_x": 9.6
     }
   ],
   "stats": {
     "信号": 15,
-    "已卖出": 14,
-    "持有中": 1,
-    "胜率": 0.21428571428571427,
-    "平均": -0.04722827313025476,
-    "中位数": -0.046071343281587754,
-    "理论账盈亏": -466.2913093803416,
+    "已卖出": 15,
+    "持有中": 0,
+    "胜率": 0.26666666666666666,
+    "平均": -0.0334919888373082,
+    "中位数": -0.0420780969475922,
+    "理论账盈亏": -502.3798325596232,
     "实际账笔数": 12,
-    "实际账盈亏": -825.0141502917661,
-    "实际账已实现": -1019.9186647349912
+    "实际账盈亏": -861.1026734710476,
+    "实际账已实现": -861.1026734710476
   },
   "trades": [
     {
       "date": "2026-12-03",
       "ticker": "IMC",
       "entry": 8.59,
-      "exit_date": null,
-      "exit": null,
-      "ret": 0.1949,
-      "pnl": 194.9,
-      "status": "持有中",
+      "exit_date": "2026-12-10",
+      "exit": 9.98,
+      "ret": 0.1588,
+      "pnl": 158.82,
+      "status": "已卖出",
       "real": true
     },
     {
@@ -562,9 +646,9 @@
       "ticker": "IMC",
       "gap": 0.0565805697013332,
       "base": {
-        "phase": 2,
-        "end": null,
-        "pnl": 194.9045144432252,
+        "phase": 0,
+        "end": "2026-12-10",
+        "pnl": 158.81599126394363,
         "taken": true
       },
       "excluded": true,
