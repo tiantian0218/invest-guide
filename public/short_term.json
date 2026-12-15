@@ -1,113 +1,75 @@
 {
-  "asof": "2026-12-11",
+  "asof": "2026-12-14",
   "n_stocks": 2204,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "MBX",
-      "close": 78.91,
-      "trigger": 82.86,
-      "big_day": 0.6407,
-      "vol_x": 3.1
+      "ticker": "PSQL",
+      "close": 6.24,
+      "trigger": 6.55,
+      "big_day": 0.2973,
+      "vol_x": 8.3
     },
     {
-      "ticker": "SFIX",
-      "close": 3.45,
-      "trigger": 3.62,
-      "big_day": 0.5541,
-      "vol_x": 12.1
+      "ticker": "IQMX",
+      "close": 11.25,
+      "trigger": 11.81,
+      "big_day": 0.2019,
+      "vol_x": 7.0
     },
     {
-      "ticker": "ALMS",
-      "close": 4.19,
-      "trigger": 4.4,
-      "big_day": 0.2736,
-      "vol_x": 3.9
+      "ticker": "INDP",
+      "close": 4.8,
+      "trigger": 5.04,
+      "big_day": 0.197,
+      "vol_x": 3.4
     },
     {
-      "ticker": "MEI",
-      "close": 5.46,
-      "trigger": 5.73,
-      "big_day": 0.261,
-      "vol_x": 5.9
+      "ticker": "IRD",
+      "close": 5.74,
+      "trigger": 6.03,
+      "big_day": 0.1321,
+      "vol_x": 4.3
     },
     {
-      "ticker": "OPI",
-      "close": 14.5,
-      "trigger": 15.23,
-      "big_day": 0.1722,
-      "vol_x": 28.2
+      "ticker": "KODK",
+      "close": 9.17,
+      "trigger": 9.63,
+      "big_day": 0.1142,
+      "vol_x": 9.0
     },
     {
-      "ticker": "ANNX",
-      "close": 3.04,
-      "trigger": 3.19,
-      "big_day": 0.1692,
-      "vol_x": 3.7
-    },
-    {
-      "ticker": "SLNHP",
-      "close": 10.16,
-      "trigger": 10.67,
-      "big_day": 0.1678,
-      "vol_x": 3.3
-    },
-    {
-      "ticker": "FBYD",
-      "close": 3.76,
-      "trigger": 3.95,
-      "big_day": 0.136,
+      "ticker": "HBNB",
+      "close": 5.02,
+      "trigger": 5.27,
+      "big_day": 0.1106,
       "vol_x": 6.1
-    },
-    {
-      "ticker": "LTGO",
-      "close": 11.74,
-      "trigger": 12.33,
-      "big_day": 0.1181,
-      "vol_x": 8.4
-    },
-    {
-      "ticker": "RVMDW",
-      "close": 8.31,
-      "trigger": 8.73,
-      "big_day": 0.1137,
-      "vol_x": 5.4
-    },
-    {
-      "ticker": "VLRS",
-      "close": 8.58,
-      "trigger": 9.01,
-      "big_day": 0.11,
-      "vol_x": 3.6
-    },
-    {
-      "ticker": "KRSA",
-      "close": 42.19,
-      "trigger": 44.3,
-      "big_day": 0.1016,
-      "vol_x": 20.8
-    },
-    {
-      "ticker": "CD",
-      "close": 3.92,
-      "trigger": 4.12,
-      "big_day": 0.1011,
-      "vol_x": 9.6
     }
   ],
   "stats": {
-    "信号": 15,
+    "信号": 16,
     "已卖出": 15,
-    "持有中": 0,
+    "持有中": 1,
     "胜率": 0.26666666666666666,
     "平均": -0.0334919888373082,
     "中位数": -0.0420780969475922,
-    "理论账盈亏": -502.3798325596232,
-    "实际账笔数": 12,
-    "实际账盈亏": -861.1026734710476,
+    "理论账盈亏": -546.3414624103269,
+    "实际账笔数": 13,
+    "实际账盈亏": -905.0643033217514,
     "实际账已实现": -861.1026734710476
   },
   "trades": [
+    {
+      "date": "2026-12-14",
+      "ticker": "SLNHP",
+      "entry": 11.23,
+      "exit_date": null,
+      "exit": null,
+      "ret": -0.044,
+      "pnl": -43.96,
+      "status": "持有中",
+      "real": true
+    },
     {
       "date": "2026-12-03",
       "ticker": "IMC",
@@ -655,6 +617,31 @@
       "flags": [
         "此前日线异常"
       ]
+    },
+    {
+      "date": "2026-12-14",
+      "ticker": "SLNHP",
+      "gap": 0.1053149321746065,
+      "base": {
+        "phase": 2,
+        "end": null,
+        "pnl": -43.96162985070373,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 2,
+        "end": "2026-12-14",
+        "pnl": -43.96162985070373,
+        "taken": true
+      },
+      "stop": {
+        "phase": 1,
+        "end": "2026-12-14",
+        "pnl": -102.99999999999987,
+        "taken": true
+      }
     }
   ],
   "group_history": {
@@ -684,6 +671,14 @@
     }
   },
   "observed_quotes": [
+    {
+      "date": "2026-12-14",
+      "ticker": "SLNHP",
+      "open": 11.229999542236328,
+      "gap": 0.10531493217460652,
+      "state": "pending",
+      "signal_at": "2026-12-14T14:46:25+00:00"
+    },
     {
       "date": "2026-12-03",
       "ticker": "IMC",
