@@ -1,49 +1,35 @@
 {
-  "asof": "2026-12-14",
+  "asof": "2026-12-15",
   "n_stocks": 2204,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "PSQL",
-      "close": 6.24,
-      "trigger": 6.55,
-      "big_day": 0.2973,
-      "vol_x": 8.3
+      "ticker": "MGRT",
+      "close": 149.5,
+      "trigger": 156.98,
+      "big_day": 0.2186,
+      "vol_x": 4.3
     },
     {
-      "ticker": "IQMX",
-      "close": 11.25,
-      "trigger": 11.81,
-      "big_day": 0.2019,
-      "vol_x": 7.0
-    },
-    {
-      "ticker": "INDP",
-      "close": 4.8,
-      "trigger": 5.04,
-      "big_day": 0.197,
-      "vol_x": 3.4
-    },
-    {
-      "ticker": "IRD",
-      "close": 5.74,
-      "trigger": 6.03,
-      "big_day": 0.1321,
+      "ticker": "RLAY",
+      "close": 22.81,
+      "trigger": 23.95,
+      "big_day": 0.165,
       "vol_x": 4.3
     },
     {
       "ticker": "KODK",
-      "close": 9.17,
-      "trigger": 9.63,
+      "close": 8.9,
+      "trigger": 9.34,
       "big_day": 0.1142,
-      "vol_x": 9.0
+      "vol_x": 4.1
     },
     {
       "ticker": "HBNB",
-      "close": 5.02,
-      "trigger": 5.27,
+      "close": 5.19,
+      "trigger": 5.45,
       "big_day": 0.1106,
-      "vol_x": 6.1
+      "vol_x": 6.8
     }
   ],
   "stats": {
@@ -53,9 +39,9 @@
     "胜率": 0.26666666666666666,
     "平均": -0.0334919888373082,
     "中位数": -0.0420780969475922,
-    "理论账盈亏": -546.3414624103269,
+    "理论账盈亏": -557.9176084245795,
     "实际账笔数": 13,
-    "实际账盈亏": -905.0643033217514,
+    "实际账盈亏": -916.6404493360039,
     "实际账已实现": -861.1026734710476
   },
   "trades": [
@@ -65,8 +51,8 @@
       "entry": 11.23,
       "exit_date": null,
       "exit": null,
-      "ret": -0.044,
-      "pnl": -43.96,
+      "ret": -0.0555,
+      "pnl": -55.54,
       "status": "持有中",
       "real": true
     },
@@ -625,15 +611,15 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": -43.96162985070373,
+        "pnl": -55.53777586495634,
         "taken": true
       },
       "excluded": false,
       "flags": [],
       "cap": {
         "phase": 2,
-        "end": "2026-12-14",
-        "pnl": -43.96162985070373,
+        "end": "2026-12-15",
+        "pnl": -55.53777586495634,
         "taken": true
       },
       "stop": {
