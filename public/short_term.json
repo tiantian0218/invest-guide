@@ -1,49 +1,35 @@
 {
-  "asof": "2026-12-16",
+  "asof": "2026-12-17",
   "n_stocks": 2204,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "XENE",
-      "close": 52.86,
-      "trigger": 55.5,
-      "big_day": 0.2488,
-      "vol_x": 7.7
+      "ticker": "WOLF",
+      "close": 29.58,
+      "trigger": 31.06,
+      "big_day": 0.3669,
+      "vol_x": 5.6
     },
     {
-      "ticker": "FRVO",
-      "close": 16.55,
-      "trigger": 17.38,
-      "big_day": 0.2259,
-      "vol_x": 3.0
+      "ticker": "IA",
+      "close": 25.98,
+      "trigger": 27.28,
+      "big_day": 0.2938,
+      "vol_x": 5.6
     },
     {
-      "ticker": "WOR",
-      "close": 64.95,
-      "trigger": 68.2,
-      "big_day": 0.1961,
-      "vol_x": 5.5
+      "ticker": "KYTX",
+      "close": 6.28,
+      "trigger": 6.59,
+      "big_day": 0.2661,
+      "vol_x": 3.8
     },
     {
-      "ticker": "EXK",
-      "close": 7.79,
-      "trigger": 8.18,
-      "big_day": 0.1627,
-      "vol_x": 5.1
-    },
-    {
-      "ticker": "SOR",
-      "close": 51.5,
-      "trigger": 54.08,
-      "big_day": 0.1138,
-      "vol_x": 22.3
-    },
-    {
-      "ticker": "HBNB",
-      "close": 4.83,
-      "trigger": 5.07,
-      "big_day": 0.1106,
-      "vol_x": 4.6
+      "ticker": "EGHT",
+      "close": 2.0,
+      "trigger": 2.1,
+      "big_day": 0.1494,
+      "vol_x": 3.6
     }
   ],
   "stats": {
@@ -53,9 +39,9 @@
     "胜率": 0.26666666666666666,
     "平均": -0.0334919888373082,
     "中位数": -0.0420780969475922,
-    "理论账盈亏": -651.417183984292,
+    "理论账盈亏": -525.8606474849751,
     "实际账笔数": 13,
-    "实际账盈亏": -1010.1400248957166,
+    "实际账盈亏": -884.5834883963994,
     "实际账已实现": -861.1026734710476
   },
   "trades": [
@@ -65,8 +51,8 @@
       "entry": 11.23,
       "exit_date": null,
       "exit": null,
-      "ret": -0.149,
-      "pnl": -149.04,
+      "ret": -0.0235,
+      "pnl": -23.48,
       "status": "持有中",
       "real": true
     },
@@ -625,15 +611,15 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": -149.03735142466888,
+        "pnl": -23.480814925351808,
         "taken": true
       },
       "excluded": false,
       "flags": [],
       "cap": {
         "phase": 2,
-        "end": "2026-12-16",
-        "pnl": -149.03735142466888,
+        "end": "2026-12-17",
+        "pnl": -23.480814925351808,
         "taken": true
       },
       "stop": {
