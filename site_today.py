@@ -60,7 +60,10 @@ def evidence():
 
 def confidence(asset, signal):
     """返回 (星级 0-3, 依据)。星级说的是这条规则有多少历史证据，不是对涨跌的把握。"""
-    ev = evidence()
+    if signal == "待核":
+        return 0, "现金记录待核，暂不依据估算净值生成减仓指令"
+    if "宏观" in asset:
+        return 0, "仅提示日程，不用于判断买卖"
     if "模拟盘" in asset:
         return 0, "实验中，只记账不下单，满 2 个月再看效果"
     if "个股" in asset:
@@ -72,6 +75,7 @@ def confidence(asset, signal):
     if signal == "加码":
         return 2, ("大跌时照常定投、不要停最重要；多投的钱只用本来不打算投资的工资结余。"
                    "回测显示平时攒现金专等大跌反而少赚（见工具 · 规则实验室）")
+    ev = evidence()
     loss10 = ev.get("dca_loss_10y")
     return 3, (f"证据最强：{ev['start']} 年以来任意月份开始按月定投 70/30，满 10 年时亏钱的比例为 {loss10:.0%}，"
                f"满 5 年为 {ev['dca_loss_5y']:.0%}")

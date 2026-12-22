@@ -1,59 +1,96 @@
 {
-  "asof": "2026-12-17",
-  "n_stocks": 2204,
+  "universe_date": "2026-11-18",
+  "asof": "2026-12-21",
+  "n_stocks": 1938,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "WOLF",
-      "close": 29.58,
-      "trigger": 31.06,
-      "big_day": 0.3669,
-      "vol_x": 5.6
+      "ticker": "ZJYL",
+      "close": 4.75,
+      "trigger": 4.99,
+      "big_day": 0.3995,
+      "vol_x": 3.7
     },
     {
-      "ticker": "IA",
-      "close": 25.98,
-      "trigger": 27.28,
-      "big_day": 0.2938,
-      "vol_x": 5.6
+      "ticker": "BUUU",
+      "close": 3.43,
+      "trigger": 3.6,
+      "big_day": 0.3243,
+      "vol_x": 3.5
     },
     {
-      "ticker": "KYTX",
-      "close": 6.28,
-      "trigger": 6.59,
-      "big_day": 0.2661,
-      "vol_x": 3.8
+      "ticker": "CARS",
+      "close": 16.93,
+      "trigger": 17.78,
+      "big_day": 0.3196,
+      "vol_x": 15.6
     },
     {
-      "ticker": "EGHT",
-      "close": 2.0,
-      "trigger": 2.1,
-      "big_day": 0.1494,
-      "vol_x": 3.6
+      "ticker": "TVGN",
+      "close": 1.68,
+      "trigger": 1.76,
+      "big_day": 0.3096,
+      "vol_x": 182.3
+    },
+    {
+      "ticker": "LBTYB",
+      "close": 17.27,
+      "trigger": 18.13,
+      "big_day": 0.223,
+      "vol_x": 3.1
+    },
+    {
+      "ticker": "AMSF",
+      "close": 19.38,
+      "trigger": 20.35,
+      "big_day": 0.1387,
+      "vol_x": 4.3
     }
   ],
   "stats": {
-    "信号": 16,
-    "已卖出": 15,
-    "持有中": 1,
-    "胜率": 0.26666666666666666,
-    "平均": -0.0334919888373082,
-    "中位数": -0.0420780969475922,
-    "理论账盈亏": -525.8606474849751,
-    "实际账笔数": 13,
-    "实际账盈亏": -884.5834883963994,
-    "实际账已实现": -861.1026734710476
+    "信号": 18,
+    "已卖出": 16,
+    "持有中": 2,
+    "胜率": 0.3125,
+    "平均": -0.027300840552614072,
+    "中位数": -0.02920571635147775,
+    "理论账盈亏": -407.07627130260425,
+    "实际账笔数": 15,
+    "实际账盈亏": -765.7991122140287,
+    "实际账已实现": -795.5362897532498
   },
   "trades": [
+    {
+      "date": "2026-12-21",
+      "ticker": "AGLT",
+      "entry": 14.4,
+      "exit_date": null,
+      "exit": null,
+      "ret": 0.1199,
+      "pnl": 119.92,
+      "status": "持有中",
+      "real": true
+    },
+    {
+      "date": "2026-12-21",
+      "ticker": "GENVR",
+      "entry": 3.9,
+      "exit_date": null,
+      "exit": null,
+      "ret": -0.0902,
+      "pnl": -90.18,
+      "status": "持有中",
+      "real": true
+    },
     {
       "date": "2026-12-14",
       "ticker": "SLNHP",
       "entry": 11.23,
-      "exit_date": null,
-      "exit": null,
-      "ret": -0.0235,
-      "pnl": -23.48,
-      "status": "持有中",
+      "exit_date": "2026-12-21",
+      "exit": 12.0,
+      "ret": 0.0656,
+      "pnl": 65.57,
+      "status": "已卖出",
       "real": true
     },
     {
@@ -113,17 +150,6 @@
     },
     {
       "date": "2026-11-11",
-      "ticker": "PEPG",
-      "entry": 5.4,
-      "exit_date": "2026-11-18",
-      "exit": 4.15,
-      "ret": -0.2345,
-      "pnl": -234.48,
-      "status": "已卖出",
-      "real": true
-    },
-    {
-      "date": "2026-11-11",
       "ticker": "BW",
       "entry": 4.8,
       "exit_date": "2026-11-18",
@@ -134,15 +160,15 @@
       "real": true
     },
     {
-      "date": "2026-11-06",
-      "ticker": "XERS",
-      "entry": 13.79,
-      "exit_date": "2026-11-13",
-      "exit": 16.6,
-      "ret": 0.2008,
-      "pnl": 200.77,
+      "date": "2026-11-11",
+      "ticker": "PEPG",
+      "entry": 5.4,
+      "exit_date": "2026-11-18",
+      "exit": 4.15,
+      "ret": -0.2345,
+      "pnl": -234.48,
       "status": "已卖出",
-      "real": false
+      "real": true
     },
     {
       "date": "2026-11-06",
@@ -156,15 +182,15 @@
       "real": false
     },
     {
-      "date": "2026-11-05",
-      "ticker": "RUN",
-      "entry": 10.48,
-      "exit_date": "2026-11-12",
-      "exit": 8.9,
-      "ret": -0.1542,
-      "pnl": -154.17,
+      "date": "2026-11-06",
+      "ticker": "XERS",
+      "entry": 13.79,
+      "exit_date": "2026-11-13",
+      "exit": 16.6,
+      "ret": 0.2008,
+      "pnl": 200.77,
       "status": "已卖出",
-      "real": true
+      "real": false
     },
     {
       "date": "2026-11-05",
@@ -176,6 +202,17 @@
       "pnl": 174.29,
       "status": "已卖出",
       "real": false
+    },
+    {
+      "date": "2026-11-05",
+      "ticker": "RUN",
+      "entry": 10.48,
+      "exit_date": "2026-11-12",
+      "exit": 8.9,
+      "ret": -0.1542,
+      "pnl": -154.17,
+      "status": "已卖出",
+      "real": true
     },
     {
       "date": "2026-11-04",
@@ -609,23 +646,75 @@
       "ticker": "SLNHP",
       "gap": 0.1053149321746065,
       "base": {
-        "phase": 2,
-        "end": null,
-        "pnl": -23.480814925351808,
+        "phase": 0,
+        "end": "2026-12-21",
+        "pnl": 65.56638371779788,
         "taken": true
       },
       "excluded": false,
       "flags": [],
       "cap": {
-        "phase": 2,
-        "end": "2026-12-17",
-        "pnl": -23.480814925351808,
+        "phase": 0,
+        "end": "2026-12-21",
+        "pnl": 65.56638371779788,
         "taken": true
       },
       "stop": {
         "phase": 1,
         "end": "2026-12-14",
         "pnl": -102.99999999999987,
+        "taken": true
+      },
+      "instrument": "优先股"
+    },
+    {
+      "date": "2026-12-21",
+      "ticker": "GENVR",
+      "gap": 0.1142857415335518,
+      "base": {
+        "phase": 2,
+        "end": null,
+        "pnl": -90.17952417277009,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 2,
+        "end": "2026-12-21",
+        "pnl": -90.17952417277009,
+        "taken": true
+      },
+      "stop": {
+        "phase": 1,
+        "end": "2026-12-21",
+        "pnl": -102.99999999999999,
+        "taken": true
+      },
+      "instrument": "或有价值权"
+    },
+    {
+      "date": "2026-12-21",
+      "ticker": "AGLT",
+      "gap": 0.0674573656672998,
+      "base": {
+        "phase": 2,
+        "end": null,
+        "pnl": 119.9167017119912,
+        "taken": true
+      },
+      "excluded": false,
+      "flags": [],
+      "cap": {
+        "phase": 2,
+        "end": "2026-12-21",
+        "pnl": 119.91670171199121,
+        "taken": true
+      },
+      "stop": {
+        "phase": 2,
+        "end": "2026-12-21",
+        "pnl": 119.91670171199121,
         "taken": true
       }
     }

@@ -51,11 +51,11 @@ CSS = """
 :is(.st-key-topnav,.st-key-sectionnav) label:has(input[type="radio"]):has(input:checked) p {color:#185bbc;font-weight:700}
 .st-key-sectionnav label:has(input[type="radio"]) {padding:7px 5px;border-radius:8px}
 .st-key-sectionnav label:has(input:checked) {background:white;box-shadow:0 1px 3px #163d6920}
-:is(.st-key-shortcuts,.st-key-directory) [data-testid="stHorizontalBlock"] {flex-wrap:nowrap;gap:8px}
-:is(.st-key-shortcuts,.st-key-directory) [data-testid="stColumn"] {min-width:0 !important;flex:1 1 0 !important}
-:is(.st-key-shortcuts,.st-key-directory) button {min-height:44px;background:white;border:1px solid #d5e0ef;color:#19497f}
+:is([class*="st-key-shortcuts_"],.st-key-directory) [data-testid="stHorizontalBlock"] {flex-wrap:nowrap;gap:8px}
+:is([class*="st-key-shortcuts_"],.st-key-directory) [data-testid="stColumn"] {min-width:0 !important;flex:1 1 0 !important}
+:is([class*="st-key-shortcuts_"],.st-key-directory) button {min-height:44px;background:white;border:1px solid #d5e0ef;color:#19497f}
 .st-key-directory button {justify-content:flex-start;padding:14px 15px}
-.st-key-shortcuts button:hover,.st-key-directory button:hover {background:#edf5ff;border-color:#8bacd8}
+[class*="st-key-shortcuts_"] button:hover,.st-key-directory button:hover {background:#edf5ff;border-color:#8bacd8}
 .ig-overview {margin-bottom:8px;background:white;border:1px solid #dce4ed;border-radius:16px;overflow:hidden}
 .ig-worth {display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:22px 24px;color:white;background:#12355e}
 .ig-worth strong {display:block;font:650 clamp(23px,4.5vw,34px)/1.35 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.5px;margin:3px 0}
@@ -97,8 +97,8 @@ CSS = """
   .ig-head time {font-size:12px}
   :is(.st-key-topnav,.st-key-sectionnav) label:has(input[type="radio"]) p {font-size:clamp(12px,3.65vw,14px)}
   :is(.st-key-topnav,.st-key-sectionnav) label:has(input[type="radio"]) {padding-inline:2px}
-  .st-key-shortcuts button {padding:7px 2px}
-  .st-key-shortcuts button p {font-size:13px}
+  [class*="st-key-shortcuts_"] button {padding:7px 2px}
+  [class*="st-key-shortcuts_"] button p {font-size:13px}
   .st-key-directory button {padding:12px 7px}
   .st-key-directory button p {font-size:14px}
   .ig-worth {padding:16px 13px;gap:6px}
@@ -235,7 +235,7 @@ def section_nav(page, views):
 
 
 def shortcuts(items):
-    with st.container(key="shortcuts"):
+    with st.container(key="shortcuts_" + items[0][1]):
         for col, (title, page, view) in zip(st.columns(len(items)), items):
             col.button(title, on_click=go, args=(page, view), width="stretch", key=f"quick_{page}_{view}")
 

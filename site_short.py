@@ -54,14 +54,20 @@ def _groups(p):
 def _quotes(p):
     start = p["group_launch"]
     ui.section("权证与报价核查")
-    flagged = [{"日期": r["date"], "代码": r["ticker"], "品种": "权证" if "权证" in r["flags"] else "待核" if "品种待核" in r["flags"] else "—",
-                "行情标记": "、".join(x for x in r["flags"] if "日线" in x) or "—",
-                "原始日线": r.get("quote_note", "—")} for r in reversed(p["group_rows"]) if r.get("flags")]
+    flagged = []
+    for r in reversed(p["group_rows"]):
+        flags = r.get("flags", [])
+        if not flags and not r.get("instrument"):
+            continue
+        kind = "权证" if "权证" in flags else "待核" if "品种待核" in flags else r.get("instrument", "—")
+        flagged.append({"日期": r["date"], "代码": r["ticker"], "品种": kind,
+                        "行情标记": "、".join(x for x in flags if "日线" in x) or "—",
+                        "原始日线": r.get("quote_note", "—")})
     if flagged:
         st.dataframe(flagged, hide_index=True)
     else:
         st.caption("当前未发现需单列的记录。")
-    st.caption("信号日的高低价到收盘后才能完整核查。该标记用于复核，原策略保留原始记录。")
+    st.caption("信号日的高低价到收盘后才能完整核查。优先股和或有价值权仅作标注，不改变各组原有选股规则。")
     ui.section("信号出现后的可买报价")
     events = p.get("observed_quotes", [])
     event_keys = {(e["date"], e["ticker"]) for e in events}
@@ -78,7 +84,11 @@ def _quotes(p):
         if r["date"] >= start and (r["date"], r["ticker"]) not in event_keys:
             quotes.append({"日期": r["date"], "代码": r["ticker"], "状态": "缺同期观测"})
     if quotes:
-        st.dataframe(quotes, hide_index=True)
+        quotes.sort(key=lambda x: x["日期"], reverse=True)
+        absent = [q["代码"] for q in quotes if q["日期"] == p["asof"] and q["状态"] == "缺同期观测"]
+        if absent:
+            st.caption("、".join(absent) + " 未记录到信号后同期报价，不能据开盘价认定实际可成交。")
+        st.dataframe(pd.DataFrame(quotes), hide_index=True)
     else:
         st.info(f"自 {start} 起记录。当前快照尚无信号后的实时报价。")
     st.caption("本机在美股常规交易时段每分钟检查。识别开盘信号后，记录首次读到的 Nasdaq 实时买一、卖一和挂量，"
@@ -189,7 +199,7 @@ def render():
         if pd.Timestamp(p["asof"]) < market_data.expected_session():
             st.warning(f'行情延迟，模拟盘仅更新至美东 {p["asof"]}。')
         if p.get("universe_date") and (pd.Timestamp(p["asof"]) - pd.Timestamp(p["universe_date"])).days >= 30:
-            st.caption(f'股票池暂沿用 {p["universe_date"]} 的名单，行情截至美东 {p["asof"]}。')
+            st.caption(f'沿用 {p["universe_date"]} 股票池，美东 {p["asof"]} 收到 {p["n_stocks"]:,} 只报价。')
     if view == "rules":
         _rules(p)
     elif view == "history":
