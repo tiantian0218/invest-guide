@@ -306,7 +306,7 @@ def _account_body(s):
             _logout(s)
             st.rerun()
         _share_box(s, shares)
-        _mail_guide()
+        _mail_guide(s)
         return
     try:
         dep, tr = s.rows("deposits", owner=owner), s.rows("trades", owner=owner)
@@ -388,35 +388,28 @@ def _book(s, dep, tr):
             st.rerun()
 
 
-HSBC_SENDERS = ("HSBC@notification.hsbc.com.hk", "hsbc.notifications@message.hsbc.com.hk",
-                "hsbc.communications@message.hsbc.com.hk", "donotreply@mail.hsbc.com.hk")
+def _mail_status(s):
+    try:
+        info = ((s.get_paper() or {}).get("payload") or {}).get("hsbc_sync")
+    except (cloud_api.CloudError, OSError):
+        st.caption("暂时查不到汇丰邮件核对状态。")
+        return
+    warn, text = ledger.import_summary(info)
+    if text:
+        (st.warning if warn else st.caption)(text)
+    return info
 
 
-def _mail_guide():
-    ui.section("汇丰成交自动记账", "配置完成且邮箱授权有效时，电脑每 10 分钟检查一次成交邮件。请用券商回单核对入账结果。")
-    flow = "".join(f'<div class="ui-step"><b>{a}</b><span>{b}</span></div>' for a, b in (
-        ("汇丰", "成交后发邮件到你的 Outlook"), ("Outlook 规则", "原样重定向到 QQ 邮箱"),
-        ("你的 Mac", "每 10 分钟读一次 QQ 邮箱"), ("网站 + 微信", "写入记录、同步、推送确认")))
-    st.markdown(f'<div class="ui-flow">{flow}</div>', unsafe_allow_html=True)
-    senders = "".join(f"<code>{x}</code><br>" for x in HSBC_SENDERS)
-    ui.card(f'''<div class="ui-guide">
-<p><b>第 1 步 · 汇丰 App 打开成交邮件</b><br>「设定 → 通知 / 提示」里打开证券交易执行的电邮提示，并确认登记的电邮是你的 Outlook 地址。</p>
-<p><b>第 2 步 · Outlook 新建规则</b>（网页版：设置 → 邮件 → 规则 → 添加规则）<br>
-条件选 <b>From（发件人）</b>，一次填入下面四个汇丰地址（满足任意一个即可）：<br>{senders}
-操作选 <b>Redirect to（重定向到）</b>你的 QQ 邮箱，勾选“停止处理更多规则”，保存。</p>
-<p><b>第 3 步 · QQ 邮箱开启 IMAP</b><br>QQ 邮箱 → 设置 → 账户 → 开启 IMAP/SMTP，生成<b>授权码</b>；在 Mac 上运行
-<code>python hsbc_mail.py setup</code>，授权码由你自己输入，只存在 Mac 的钥匙串里。</p>
-<p><b>第 4 步 · 验证</b><br>下一笔成交后 10 分钟内应收到“已自动记账”的微信，并在「记账」里看到这笔记录。</p></div>''')
-    with st.expander("常见问题"):
-        st.markdown(
-            "- **为什么要“重定向”而不是“转发”？** 重定向会保留汇丰原来的发件人，程序靠它认出这是汇丰邮件。\n"
-            "- **规则里“立即运行”是灰色的？** 正常。Outlook 不允许对带转发 / 重定向的规则手动运行，它只处理之后新到的邮件。\n"
-            "- **漏了一笔怎么办？** 在 Outlook 里把那封成交邮件手动转发到 QQ 邮箱，标题保持原样；程序会从正文里取汇丰原邮件的时间，交易日期不会记错。\n"
-            "- **只填 `hsbc` 关键字行不行？** 不行。“From” 条件需要完整地址；关键字要用“Sender address includes”，"
-            "而且多个条件之间是“并且”关系，混用容易一封都不匹配。\n"
-            "- **会不会记重？** 不会。同一个交易编号只记一次。\n"
-            "- **佣金呢？** 邮件里没有佣金，先记 0，月结单出来后在记录里补上。")
-    st.caption("这套流程依赖你自己电脑上的记账程序，目前只对网站作者本人的账户生效。")
+def _mail_guide(s):
+    ui.section("汇丰成交对账")
+    if not _mail_status(s):
+        st.caption("此账户尚未接入本机汇丰邮件对账。网站不接收邮箱或网银密码。")
+        return
+    st.write("**每天 08:00（北京时间）**　Mac 从已登录的 Outlook 查汇丰美股成交原信。上次成功检查后会多查两天，避免漏掉延迟邮件。")
+    st.write("**只记确认的成交**　按美东交易日记录买卖，核对方向、股数和美元成交价。重复订单跳过，部分成交、价量冲突及异常邮件留待人工核对。")
+    st.write("**补单与费用**　可把 Outlook 原件（EML）或汇丰结单（PDF）放到 Mac 项目里的“汇丰对账 / 待导入”。电脑运行时每 10 分钟检查一次。PDF 只在本机提取待核行。")
+    st.caption("原信不含完整费用。请用投资通知书核实佣金，用美元储蓄流水核实换汇和入金。Mac 需联网，Codex 需运行，Chrome 中的 Outlook 需保持登录。")
+    st.button("查看流水", on_click=ui.go, args=("account", "records"))
 
 
 def _features(items):
@@ -441,7 +434,9 @@ def ai_tab(s):
 
 
 def _records(s, dep, tr, readonly=False):
-    category = ui.pills("流水类型", ["全部成交", "待核成交", "入金"], key="history_kind", label_visibility="collapsed")
+    if not readonly:
+        _mail_status(s)
+    category = ui.pills("流水类型", ["全部成交", "待核成交", "待核费用", "入金"], key="history_kind", label_visibility="collapsed")
     deposits = category == "入金"
     raw = dep if deposits else tr
     if not raw:
@@ -452,17 +447,23 @@ def _records(s, dep, tr, readonly=False):
         cols = {"date": "日期", "usd": "到账美元", "cny": "转出人民币", "note": "备注"}
     else:
         if category == "待核成交":
-            df = df[ledger.pending(df)]
+            df = df[ledger.pending(df) & ~ledger.fee_only(df)]
+        elif category == "待核费用":
+            df = df[ledger.fee_only(df)]
+            st.caption("这些成交已核对价格和股数。费用为原账本记录，填零的项目仍需核实。")
         symbols = sorted(df["ticker"].unique())
         if symbols:
             selected = st.selectbox("按股票筛选", ["全部股票"] + symbols)
             if selected != "全部股票":
                 df = df[df.ticker == selected]
         df = df.copy()
+        df["核对状态"] = "已记账"
+        df.loc[ledger.pending(df), "核对状态"] = "待核成交"
+        df.loc[ledger.fee_only(df), "核对状态"] = "价量已核 · 待核费用"
         df["方向"] = df["shares"].apply(lambda qty: "买入" if qty > 0 else "卖出")
         df["股数"] = df["shares"].abs()
         cols = {"date": "美东日期", "ticker": "股票", "方向": "方向", "股数": "股数",
-                "price_usd": "价格 $", "fee_usd": "费用 $", "note": "备注"}
+                "price_usd": "价格 $", "fee_usd": "费用 $", "核对状态": "核对状态", "note": "备注"}
     if df.empty:
         st.info("暂无相关记录。")
         return

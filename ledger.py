@@ -1,4 +1,6 @@
 """由入金 + 交易记录算持仓、现金和盈亏。网站“我的账户”页使用，不依赖任何本机文件。"""
+from decimal import Decimal, ROUND_HALF_UP
+
 import pandas as pd
 
 DEP_COLS = ["date", "cny", "usd", "note"]
@@ -27,6 +29,32 @@ def trade_version(trades):
 
 def pending(trades):
     return trades["note"].fillna("").astype(str).str.contains("暂记|待核|待结单|待成交|待月结")
+
+
+def fee_only(trades):
+    return pending(trades) & trades["note"].fillna("").str.contains("汇丰原信已核价量", regex=False)
+
+
+def import_summary(info, now=None):
+    """仅显示收件状态，不将无新增、收取失败和未核费用混为一谈。"""
+    if not info:
+        return False, ""
+    now = pd.Timestamp.now(tz="Asia/Shanghai") if now is None else now
+    last = pd.to_datetime(info.get("last"), utc=True, errors="coerce")
+    ok = info.get("status") == "已核对"
+    if pd.isna(last):
+        return True, "汇丰成交邮件还没有成功核对记录。请检查 Mac 和 Outlook 登录。"
+    last = last.tz_convert("Asia/Shanghai")
+    stale = last.date() < now.date() and (now.hour >= 9 or now - last > pd.Timedelta(hours=26))
+    review = int(info.get("review", 0))
+    summary = f"汇丰成交邮件上次核对 {last:%m-%d %H:%M}（北京时间），检查 {int(info.get('count', 0))} 封，新增 {int(info.get('added', 0))} 笔。"
+    if not ok:
+        summary += "本次未完成，请检查 Outlook 登录和下载。"
+    elif stale:
+        summary += "今天尚未完成核对，请检查 Mac 和 Outlook。"
+    if review:
+        summary += f"本机有 {review} 份文件待核对。"
+    return (not ok or stale or review > 0), summary
 
 
 def performance(deposits, trades, prices, usdcny=None, usdhkd=None):
@@ -76,7 +104,7 @@ def performance(deposits, trades, prices, usdcny=None, usdhkd=None):
                       realized=realized, unrealized=unrealized, stock=stock, cny=cny,
                       fx=in_usd * usdcny - in_cny if usdcny and in_cny > 0 else None,
                       usdcny=usdcny, usdhkd=usdhkd, missing=missing, invalid=invalid, sales=sales,
-                      provisional=int(provisional), latest=str(tr.date.max())[:10] if len(tr) else None)
+                      provisional=int(provisional), fee_only=int(fee_only(tr).sum()), latest=str(tr.date.max())[:10] if len(tr) else None)
 
 
 def report(deposits, trades, closes, day, usdcny=None, usdhkd=None):
@@ -132,17 +160,22 @@ def warnings(sm):
     if sm.get("daily_gap"):
         notes.append(f"{sm['daily_gap']} 缺少对比行情，当日盈亏暂缺。")
     if sm["cash"] < -0.005:
-        notes.append(f"账面现金 −${-sm['cash']:,.2f}，请核对入金、换汇与成交。人民币结果暂估。")
+        notes.append(f"账面现金 {amount(sm['cash'])}，请核对入金、换汇与成交。人民币结果暂估。")
     if sm["provisional"]:
-        notes.append(f"{sm['provisional']} 笔成交的价格或费用待核，盈亏按账本估算。")
+        verified = sm.get("fee_only", 0)
+        if verified:
+            notes.append(f"{verified} 笔成交已按原信核对价格和股数，费用待结单核对。")
+        if sm["provisional"] > verified:
+            notes.append(f"{sm['provisional'] - verified} 笔成交的价格或费用待核，盈亏按账本估算。")
     return notes
 
 
 def amount(value, unit="$", signed=False):
     if value is None or pd.isna(value):
         return "—"
-    sign = "−" if value < -0.005 else "+" if signed and value >= 0.005 else ""
-    return f"{sign}{unit}{abs(value):,.2f}"
+    cents = Decimal(str(round(abs(float(value)), 8))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    sign = ("−" if value < 0 else "+" if signed else "") if cents else ""
+    return f"{sign}{unit}{cents:,.2f}"
 
 
 def metrics(sm):
