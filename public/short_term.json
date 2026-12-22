@@ -1,50 +1,22 @@
 {
   "universe_date": "2026-11-18",
-  "asof": "2026-12-21",
-  "n_stocks": 1938,
+  "asof": "2026-12-22",
+  "n_stocks": 1981,
   "start": "2026-10-14",
   "watch": [
     {
-      "ticker": "ZJYL",
-      "close": 4.75,
-      "trigger": 4.99,
-      "big_day": 0.3995,
-      "vol_x": 3.7
+      "ticker": "UAMY",
+      "close": 2.97,
+      "trigger": 3.12,
+      "big_day": 0.3624,
+      "vol_x": 4.8
     },
     {
-      "ticker": "BUUU",
-      "close": 3.43,
-      "trigger": 3.6,
-      "big_day": 0.3243,
-      "vol_x": 3.5
-    },
-    {
-      "ticker": "CARS",
-      "close": 16.93,
-      "trigger": 17.78,
-      "big_day": 0.3196,
-      "vol_x": 15.6
-    },
-    {
-      "ticker": "TVGN",
-      "close": 1.68,
-      "trigger": 1.76,
-      "big_day": 0.3096,
-      "vol_x": 182.3
-    },
-    {
-      "ticker": "LBTYB",
-      "close": 17.27,
-      "trigger": 18.13,
-      "big_day": 0.223,
+      "ticker": "API",
+      "close": 4.26,
+      "trigger": 4.47,
+      "big_day": 0.1123,
       "vol_x": 3.1
-    },
-    {
-      "ticker": "AMSF",
-      "close": 19.38,
-      "trigger": 20.35,
-      "big_day": 0.1387,
-      "vol_x": 4.3
     }
   ],
   "stats": {
@@ -54,9 +26,9 @@
     "胜率": 0.3125,
     "平均": -0.027300840552614072,
     "中位数": -0.02920571635147775,
-    "理论账盈亏": -407.07627130260425,
+    "理论账盈亏": -385.2279918505226,
     "实际账笔数": 15,
-    "实际账盈亏": -765.7991122140287,
+    "实际账盈亏": -743.950832761947,
     "实际账已实现": -795.5362897532498
   },
   "trades": [
@@ -66,8 +38,8 @@
       "entry": 14.4,
       "exit_date": null,
       "exit": null,
-      "ret": 0.1199,
-      "pnl": 119.92,
+      "ret": 0.0956,
+      "pnl": 95.61,
       "status": "持有中",
       "real": true
     },
@@ -77,8 +49,8 @@
       "entry": 3.9,
       "exit_date": null,
       "exit": null,
-      "ret": -0.0902,
-      "pnl": -90.18,
+      "ret": -0.044,
+      "pnl": -44.03,
       "status": "持有中",
       "real": true
     },
@@ -674,15 +646,15 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": -90.17952417277009,
+        "pnl": -44.025662030301675,
         "taken": true
       },
       "excluded": false,
       "flags": [],
       "cap": {
         "phase": 2,
-        "end": "2026-12-21",
-        "pnl": -90.17952417277009,
+        "end": "2026-12-22",
+        "pnl": -44.025662030301675,
         "taken": true
       },
       "stop": {
@@ -700,21 +672,21 @@
       "base": {
         "phase": 2,
         "end": null,
-        "pnl": 119.9167017119912,
+        "pnl": 95.61111902160437,
         "taken": true
       },
       "excluded": false,
       "flags": [],
       "cap": {
         "phase": 2,
-        "end": "2026-12-21",
-        "pnl": 119.91670171199121,
+        "end": "2026-12-22",
+        "pnl": 95.61111902160435,
         "taken": true
       },
       "stop": {
         "phase": 2,
-        "end": "2026-12-21",
-        "pnl": 119.91670171199121,
+        "end": "2026-12-22",
+        "pnl": 95.61111902160435,
         "taken": true
       }
     }
