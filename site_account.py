@@ -35,7 +35,7 @@ def account_report(dep, tr):
     except Exception:
         prices = pd.DataFrame()
     try:
-        hkd, cny = _fx()
+        hkd, cny = _fx(day)
     except Exception:
         hkd = cny = None
     return ledger.report(dep, tr, prices, day, cny, hkd)
@@ -114,12 +114,12 @@ def _positions(pos, sm):
             st.write(f'按 1 美元兑 {sm["usdcny"]:.4f} 元折算，股票盈亏 {money(sm["stock"]*sm["usdcny"],"¥",True)}'
                      f'，汇率及换汇影响 {money(sm["fx"],"¥",True)}，合计 {money(sm["cny"],"¥",True)}。')
         if sm["usdhkd"]:
-            st.caption(f'港元金额按 1 美元兑 {sm["usdhkd"]:.4f} 港元估算，报价时间与券商可能有差异。')
+            st.caption(f'港元金额按 {sm["day"]} 的日汇率折算，1 美元兑 {sm["usdhkd"]:.4f} 港元估算。银行的报价时点、换汇价和成本可能有差异。')
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _fx():
-    return market_data.fx()
+def _fx(day):
+    return market_data.report_fx(day)
 
 
 _cookie_bridge = components.declare_component("cookie_bridge", path=str(Path(__file__).parent / "cookie_bridge"))

@@ -170,6 +170,18 @@ def sina_quotes(tickers):
     return out
 
 
+def report_fx(day):
+    """按同一美股收盘日折算对账数据，避免网站刷新后和晨报使用不同的盘中汇率。"""
+    try:
+        rates = invest.yf.download(["HKD=X", "CNY=X"], period="1mo", progress=False)["Close"]
+        row = _norm(rates).loc[pd.Timestamp(day)]
+        if row["HKD=X"] > 0 and row["CNY=X"] > 0:
+            return float(row["HKD=X"]), float(row["CNY=X"])
+    except Exception:
+        pass
+    return None, None
+
+
 def fx():
     """(美元兑港币, 美元兑人民币)。Yahoo 失败时用新浪。"""
     try:

@@ -34,24 +34,29 @@ CSS = """
     display:flex;flex-wrap:nowrap;gap:0;width:100%;justify-content:space-between}
 .st-key-topnav [role="radiogroup"] {border-bottom:1px solid #ced9e6}
 .st-key-sectionnav [role="radiogroup"] {background:#e8eef5;border-radius:10px;padding:3px}
-:is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] {
+:is(.st-key-topnav,.st-key-sectionnav) label:has(input[type="radio"]) {
     flex:1 1 auto;margin:0;padding:11px 5px;display:flex;justify-content:center;white-space:nowrap;cursor:pointer;min-width:0}
+/* Streamlit 的 BaseWeb 和 React Aria 两种单选结构，保留原生键盘焦点。 */
+:is(.st-key-topnav,.st-key-sectionnav) [role="radiogroup"] > div[data-rac] {
+    display:flex;flex:1 1 auto;min-width:0;align-items:stretch}
+:is(.st-key-topnav,.st-key-sectionnav) label[data-testid="stRadioOption"] > div {
+    justify-content:center;align-items:center;gap:0;width:100%}
+:is(.st-key-topnav,.st-key-sectionnav) label[data-testid="stRadioOption"] > div > div:first-child:not([data-testid]) {display:none}
 :is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] > div:first-child {position:absolute;opacity:0;width:1px;height:1px}
+:is(.st-key-topnav,.st-key-sectionnav) label:has(input[type="radio"]) div {padding:0}
+:is(.st-key-topnav,.st-key-sectionnav) label:has(input[type="radio"]) p {font-size:15px;color:#56677b;font-weight:550}
 :is(.st-key-topnav,.st-key-sectionnav) label:has(input:focus-visible) {outline:2px solid #185bbc;outline-offset:-2px}
-:is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] div {padding:0}
-:is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] p {font-size:15px;color:#56677b;font-weight:550}
-:is(.st-key-topnav,.st-key-sectionnav) label:has(input:focus-visible) {outline:2px solid #185bbc;outline-offset:-2px}
-.st-key-topnav label[data-baseweb="radio"] {border-bottom:3px solid transparent}
-.st-key-topnav label[data-baseweb="radio"]:has(input:checked) {border-bottom-color:#185bbc}
-:is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"]:has(input:checked) p {color:#185bbc;font-weight:700}
-.st-key-sectionnav label[data-baseweb="radio"] {padding:7px 5px;border-radius:8px}
+.st-key-topnav label:has(input[type="radio"]) {border-bottom:3px solid transparent}
+.st-key-topnav label:has(input[type="radio"]):has(input:checked) {border-bottom-color:#185bbc}
+:is(.st-key-topnav,.st-key-sectionnav) label:has(input[type="radio"]):has(input:checked) p {color:#185bbc;font-weight:700}
+.st-key-sectionnav label:has(input[type="radio"]) {padding:7px 5px;border-radius:8px}
 .st-key-sectionnav label:has(input:checked) {background:white;box-shadow:0 1px 3px #163d6920}
 :is(.st-key-shortcuts,.st-key-directory) [data-testid="stHorizontalBlock"] {flex-wrap:nowrap;gap:8px}
 :is(.st-key-shortcuts,.st-key-directory) [data-testid="stColumn"] {min-width:0 !important;flex:1 1 0 !important}
 :is(.st-key-shortcuts,.st-key-directory) button {min-height:44px;background:white;border:1px solid #d5e0ef;color:#19497f}
 .st-key-directory button {justify-content:flex-start;padding:14px 15px}
 .st-key-shortcuts button:hover,.st-key-directory button:hover {background:#edf5ff;border-color:#8bacd8}
-.ig-overview {background:white;border:1px solid #dce4ed;border-radius:16px;overflow:hidden}
+.ig-overview {margin-bottom:8px;background:white;border:1px solid #dce4ed;border-radius:16px;overflow:hidden}
 .ig-worth {display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:22px 24px;color:white;background:#12355e}
 .ig-worth strong {display:block;font:650 clamp(23px,4.5vw,34px)/1.35 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.5px;margin:3px 0}
 .ig-worth span,.ig-worth small {color:#c4d7ef;font-size:14px}
@@ -84,14 +89,14 @@ CSS = """
 .ui-day .why {margin-top:5px;font-size:14px;line-height:1.65;color:#405673}
 .ui-day .warn {color:#a34b0a}
 .ui-sec {margin:12px 0 6px}
-.ui-card {background:white;padding:16px 19px;border-radius:13px;border:1px solid #dce4ed}
+.ui-card {margin-bottom:8px;background:white;padding:16px 19px;border-radius:13px;border:1px solid #dce4ed}
 @media (max-width:640px) {
   [data-testid="stMainBlockContainer"] {padding:14px 14px 32px}
   .stApp [data-testid="stVerticalBlock"] {gap:.65rem}
   .ig-head b {font-size:18px}
   .ig-head time {font-size:12px}
-  :is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] p {font-size:clamp(12px,3.65vw,14px)}
-  :is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] {padding-inline:2px}
+  :is(.st-key-topnav,.st-key-sectionnav) label:has(input[type="radio"]) p {font-size:clamp(12px,3.65vw,14px)}
+  :is(.st-key-topnav,.st-key-sectionnav) label:has(input[type="radio"]) {padding-inline:2px}
   .st-key-shortcuts button {padding:7px 2px}
   .st-key-shortcuts button p {font-size:13px}
   .st-key-directory button {padding:12px 7px}
