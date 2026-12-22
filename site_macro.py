@@ -13,9 +13,10 @@ UP, DOWN, MUTED = "#d62728", "#16a34a", "#6b7280"
 BOX = "padding:14px 16px;border-radius:12px;background:#f9fafb;margin:6px 0"
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=900, show_spinner="正在核对最近收盘行情…")
 def _why():
-    return macro.why_today()
+    import market_data
+    return macro.why_today(market_data.expected_session().strftime("%F"))
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -77,7 +78,7 @@ def _safe(fn, what):
 @st.cache_data(ttl=1800, show_spinner=False)
 def _index_closes():
     import market_data
-    d, _ = market_data.closes(["QQQM", "SPYM", "QQQ"], "2y")
+    d, _ = market_data.closes(["QQQM", "SPYM", "QQQ"], "2y", through=market_data.expected_session())
     return d
 
 
@@ -331,3 +332,16 @@ def render(learn_only=False):
         if title in origins:
             ui.origin(origins[title])
         _safe(fn, what)
+
+
+def render_topic(view):
+    topics = {
+        "events": [("经济日历", "events", _events)],
+        "macro": [("美债利率", "rates", _rates), ("通胀和就业", "economy", _economy_box)],
+        "industry": [("AI 产业链", "chain", _chain_box)],
+        "funds": [("机构持仓 · 13F", "f13", _f13_box)],
+    }
+    for title, key, fn in topics[view]:
+        ui.section(title)
+        _safe(fn, title)
+        ui.origin(key)

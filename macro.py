@@ -186,14 +186,18 @@ def chain_table(closes=None):
     return pd.DataFrame(rows)
 
 
-def why_today():
+def why_today(asof=None):
     """用一两句大白话解释最近一个交易日纳指为什么涨跌。只说“可能的原因”，不是确定的因果。"""
     tickers = list(QQQ_TOP) + ["QQQM", "SPYM", "^VIX"]
-    c, _ = market_data.closes([t for t in tickers if t != "^VIX"], "6mo")
+    through = pd.Timestamp(asof) if asof else None
+    c, _ = market_data.closes([t for t in tickers if t != "^VIX"], "6mo", through=through)
+    if through is not None and any(c.attrs["last_observed"].get(t) != through for t in ("QQQM", "SPYM")):
+        raise ValueError(f"{asof} 的指数收盘行情尚未齐全")
     day = c.index[-1]
     ret = (c.iloc[-1] / c.iloc[-2] - 1)
     q = float(ret["QQQM"])
-    contrib = {t: QQQ_TOP[t] / 100 * float(ret[t]) for t in QQQ_TOP if t in ret and pd.notna(ret[t])}
+    contrib = {t: QQQ_TOP[t] / 100 * float(ret[t]) for t in QQQ_TOP
+               if t in ret and pd.notna(ret[t]) and c.attrs["last_observed"].get(t) == day}
     merged = {}
     for t, v in contrib.items():
         merged[NAMES[t]] = merged.get(NAMES[t], 0) + v
@@ -260,16 +264,18 @@ def event_line(e):
     return f"{when}（美东 {e['date'][5:]}，北京时间 {bj:%m-%d %H:%M} 周{WEEKDAY[bj.weekday()]}）{e['name']}"
 
 
-def digest_md():
+def digest_md(asof=None):
     """日报里的「看懂市场」：今天为什么涨跌、接下来几天的大事、每日一课。"""
     import lessons
     out = ["### 看懂市场"]
     try:
-        w = why_today()
+        w = why_today(asof)
         out.append(f"**今天为什么涨跌**（美东 {w['date'][5:]}）")
         out += [f"- {x}" for x in w["lines"]]
     except Exception as e:
         print(f"涨跌解读跳过：{e}")
+        if asof:
+            out.append(f"美东 {asof} 的市场归因暂缺。")
     try:
         soon = upcoming(3)
         nxt = soon or upcoming(30)[:1]

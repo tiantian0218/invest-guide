@@ -1,5 +1,7 @@
 """行情数据：Yahoo 为主，失败时依次改用纳斯达克官网接口、新浪财经，最后用本地缓存的上一次成功数据。"""
 import time
+from tempfile import NamedTemporaryFile
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -34,6 +36,12 @@ def expected_session(holidays=()):
     """最近一个已经收盘的美股交易日（美东日期）。收盘后 30 分钟内仍算前一个交易日。"""
     et = pd.Timestamp.now(tz="America/New_York")
     d = et.normalize().tz_localize(None)
+    from decision_journal import calendar
+    cal = calendar()
+    if cal.days[0] < d <= cal.days[-1]:
+        if et < cal.session_close(d.strftime("%F")) + pd.Timedelta(minutes=30):
+            d -= pd.Timedelta(days=1)
+        return cal.days[cal.days.searchsorted(d, side="right") - 1]
     if (et.hour, et.minute) < (16, 30):
         d -= pd.Timedelta(days=1)
     while d.weekday() >= 5 or d in holidays:
@@ -60,7 +68,20 @@ def _nasdaq(ticker, days):
     return None
 
 
-def closes(tickers, period="2y"):
+def _chart(ticker, period):
+    try:
+        response = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}",
+                                params={"range": period, "interval": "1d"}, headers=UA, timeout=8)
+        response.raise_for_status()
+        data = response.json()["chart"]["result"][0]
+        dates = pd.to_datetime(data["timestamp"], unit="s", utc=True).tz_convert("America/New_York")
+        values = data["indicators"]["adjclose"][0]["adjclose"]
+        return _norm(pd.DataFrame({ticker: values}, index=dates))[ticker].dropna()
+    except (requests.RequestException, KeyError, IndexError, TypeError, ValueError):
+        return None
+
+
+def closes(tickers, period="2y", through=None, required=None):
     """返回 (日收盘价 DataFrame, 是否用了旧缓存)。"""
     tickers = sorted(set(tickers))
     days = {"2y": 730, "1y": 365, "6mo": 183}.get(period, 730)
@@ -74,34 +95,64 @@ def closes(tickers, period="2y"):
             got = pd.concat([got, d], axis=1)
         if [t for t in tickers if t not in got]:
             time.sleep(3 * (attempt + 1))
-    for t in [t for t in tickers if t not in got]:
-        s = _nasdaq(t, days)
-        if s is not None:
-            got = pd.concat([got, s], axis=1)
     got = _norm(got).sort_index().dropna(how="all")
-    stale = False
-    if len(got.columns):
-        newest = max(got[t].last_valid_index() for t in got)
-        for t in [t for t in got if got[t].last_valid_index() < newest and not t.startswith("^")]:
-            s = _nasdaq(t, days)
-            if s is not None and s.index.max() >= newest:
-                got[t] = got[t].combine_first(s)
-        lagging = [t for t in got if got[t].last_valid_index() < newest]
-        if lagging:
-            print(f"行情不全：{'、'.join(lagging)} 最新只到 {min(got[t].last_valid_index() for t in lagging):%m-%d}")
-            stale = True
-    missing = [t for t in tickers if t not in got]
-    if missing and CACHE.exists():
-        old = pd.read_csv(CACHE, index_col=0, parse_dates=True)
-        for t in missing:
-            if t in old:
-                got = pd.concat([got, _norm(old[[t]])], axis=1)
-                stale = True
-    if len(got.columns) and not stale:
-        old = pd.read_csv(CACHE, index_col=0, parse_dates=True) if CACHE.exists() else pd.DataFrame()
+    if through is not None:
+        got = got.loc[:through]
+    newest = through if through is not None else got.index.max()
+    required = set(tickers if required is None else required)
+    old = pd.read_csv(CACHE, index_col=0, parse_dates=True) if CACHE.exists() else pd.DataFrame()
+    used_cache = False
+    for t in tickers:
+        current = got[t].dropna() if t in got else pd.Series(dtype=float)
+        if len(current) and (t not in required or current.index[-1] >= newest):
+            continue
+        extra = _chart(t, period if current.empty else "5d")
+        if extra is not None and through is not None:
+            extra = extra.loc[:through]
+        if extra is None or extra.empty or (pd.notna(newest) and extra.index.max() < newest):
+            backup = _nasdaq(t, days)
+            if backup is not None:
+                extra = backup if extra is None else extra.combine_first(backup)
+        if extra is not None:
+            current = current.combine_first(extra)
+        if t in old and (current.empty or (pd.notna(newest) and current.index.max() < newest)):
+            cached = old[t].dropna()
+            if through is not None:
+                cached = cached.loc[:through]
+            if len(cached) and (current.empty or cached.index[-1] > current.index[-1]):
+                current = current.combine_first(cached)
+                used_cache = True
+        if through is not None:
+            current = current.loc[:through]
+        if len(current):
+            got = got.reindex(got.index.union(current.index))
+            got[t] = current
+    observed = {t: got[t].last_valid_index() for t in got if got[t].notna().any()}
+    stale = used_cache or any(t not in observed or observed[t] < newest for t in required)
+    if len(observed) and not stale:
         merged = got.combine_first(old) if len(old) else got
-        merged.sort_index().to_csv(CACHE)
-    return got.sort_index().ffill(), stale
+        with NamedTemporaryFile(mode="w", dir=CACHE.parent, delete=False) as tmp:
+            merged.sort_index().loc[:expected_session()].to_csv(tmp)
+        Path(tmp.name).replace(CACHE)
+    filled = got.sort_index().ffill()
+    filled.attrs["last_observed"] = observed
+    filled.attrs["missing_dates"] = {t: frozenset(got.index[got[t].isna()]) for t in got}
+    return filled, stale
+
+
+def account_closes(tickers, day):
+    """持仓对账只需两个收盘日，不用重新下载已齐全的收盘价。"""
+    from decision_journal import calendar
+    prev = calendar().session_offset(day, -1)
+    if CACHE.exists() and time.time() - CACHE.stat().st_mtime < 900:
+        try:
+            old = pd.read_csv(CACHE, index_col=0, parse_dates=True)
+            recent = old.reindex(index=[prev, day], columns=list(tickers))
+            if (recent > 0).all().all():
+                return recent
+        except (OSError, ValueError):
+            pass
+    return closes(tickers, "6mo", through=day)[0]
 
 
 def sina_quotes(tickers):

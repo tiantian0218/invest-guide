@@ -6,63 +6,119 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-INK, MUTED, FAINT, LINE, SURFACE = "#0d1b2e", "#5b6678", "#98a1b0", "#e4e8ef", "#f4f6f9"
-NAVY, NAVY2, BRASS, BRASS_DEEP = "#0d1b2e", "#1c3256", "#b08a4e", "#8a6a37"
-UP, DOWN = "#d62728", "#16a34a"
-CALM, ACT, WARN = "#0e7c66", "#1d4ed8", "#c2410c"
+INK, MUTED, FAINT, LINE, SURFACE = "#122641", "#56677b", "#718299", "#dce4ed", "#f2f6fa"
+NAVY, NAVY2, BRASS, BRASS_DEEP = "#102b50", "#164578", "#6bbbe9", "#24579c"
+UP, DOWN = "#b63443", "#007b66"
+CALM, ACT, WARN = "#087665", "#185bbc", "#a34b0a"
 WEEKDAYS = "一二三四五六日"
-SERIF = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif'
-NUM = '"DIN Alternate", "Bahnschrift", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif'
+SERIF = '"PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif'
+NUM = '"Helvetica Neue", Arial, sans-serif'
 
-CSS = f"""
+CSS = """
 <style>
-[data-testid="stMainBlockContainer"] {{ max-width: 820px; padding-top: 1.8rem; padding-bottom: 3rem; }}
-[data-testid="stToolbar"], header[data-testid="stHeader"] {{ display: none; }}
-.stApp {{ color: {INK}; }}
-.stApp [data-baseweb="tab-list"] {{ position: sticky; top: 0; z-index: 50; background: #f7f8fa; gap: 2px;
-                                   border-bottom: 1px solid {LINE}; }}
-.stApp button[data-baseweb="tab"] {{ padding: 12px 14px 10px; }}
-.stApp button[data-baseweb="tab"] p {{ font-size: 16px; font-weight: 600; color: {MUTED}; }}
-.stApp button[data-baseweb="tab"][aria-selected="true"] p {{ color: {INK}; }}
-.stApp [data-baseweb="tab-highlight"] {{ background-color: {BRASS} !important; height: 2px; }}
-.stApp [data-baseweb="tab-border"] {{ display: none; }}
-[data-testid="stLayoutWrapper"]:has(> .st-key-topnav) {{ position: sticky; top: 0; z-index: 50; background: #f7f8fa;
-                                                         border-bottom: 1px solid {LINE}; }}
-.st-key-topnav [role="radiogroup"] {{ gap: 2px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }}
-.st-key-topnav [role="radiogroup"]::-webkit-scrollbar {{ display: none; }}
-.st-key-topnav label[data-baseweb="radio"] {{ margin: 0; padding: 12px 14px 10px; border-bottom: 2px solid transparent;
-                                          white-space: nowrap; cursor: pointer; }}
-.st-key-topnav label[data-baseweb="radio"] > div:first-child {{ display: none; }}
-.st-key-topnav label[data-baseweb="radio"] p {{ font-size: 16px; font-weight: 600; color: {MUTED}; }}
-.st-key-topnav label[data-baseweb="radio"]:has(input:checked) {{ border-bottom-color: {BRASS}; }}
-.st-key-topnav label[data-baseweb="radio"]:has(input:checked) p {{ color: {INK}; }}
+[data-testid="stMainBlockContainer"] {max-width:960px;padding:20px 28px 44px}
+[data-testid="stToolbar"],header[data-testid="stHeader"] {display:none}
+.stApp {font-variant-numeric:tabular-nums}
+.stApp [data-testid="stVerticalBlock"] {gap:.78rem}
+.ig-head {display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.ig-head b {display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:.5px}
+.ig-head time {color:#56677b;font-size:13px}
+.ig-mark {display:flex;align-items:flex-end;justify-content:center;gap:3px;width:30px;height:30px;
+          background:#164f9d;padding:6px;border-radius:8px}
+.ig-mark i {width:4px;border-radius:2px;background:white;height:45%}
+.ig-mark i:nth-child(2) {height:74%}
+.ig-mark i:last-child {height:100%;background:#91dbf8}
+[data-testid="stLayoutWrapper"]:has(> .st-key-topnav),.st-key-topnav {
+    position:sticky;top:0;z-index:30;background:#f6f8fb}
+:is(.st-key-topnav,.st-key-sectionnav) [role="radiogroup"] {
+    display:flex;flex-wrap:nowrap;gap:0;width:100%;justify-content:space-between}
+.st-key-topnav [role="radiogroup"] {border-bottom:1px solid #ced9e6}
+.st-key-sectionnav [role="radiogroup"] {background:#e8eef5;border-radius:10px;padding:3px}
+:is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] {
+    flex:1 1 auto;margin:0;padding:11px 5px;display:flex;justify-content:center;white-space:nowrap;cursor:pointer;min-width:0}
+:is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] > div:first-child {position:absolute;opacity:0;width:1px;height:1px}
+:is(.st-key-topnav,.st-key-sectionnav) label:has(input:focus-visible) {outline:2px solid #185bbc;outline-offset:-2px}
+:is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] div {padding:0}
+:is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] p {font-size:15px;color:#56677b;font-weight:550}
+:is(.st-key-topnav,.st-key-sectionnav) label:has(input:focus-visible) {outline:2px solid #185bbc;outline-offset:-2px}
+.st-key-topnav label[data-baseweb="radio"] {border-bottom:3px solid transparent}
+.st-key-topnav label[data-baseweb="radio"]:has(input:checked) {border-bottom-color:#185bbc}
+:is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"]:has(input:checked) p {color:#185bbc;font-weight:700}
+.st-key-sectionnav label[data-baseweb="radio"] {padding:7px 5px;border-radius:8px}
+.st-key-sectionnav label:has(input:checked) {background:white;box-shadow:0 1px 3px #163d6920}
+:is(.st-key-shortcuts,.st-key-directory) [data-testid="stHorizontalBlock"] {flex-wrap:nowrap;gap:8px}
+:is(.st-key-shortcuts,.st-key-directory) [data-testid="stColumn"] {min-width:0 !important;flex:1 1 0 !important}
+:is(.st-key-shortcuts,.st-key-directory) button {min-height:44px;background:white;border:1px solid #d5e0ef;color:#19497f}
+.st-key-directory button {justify-content:flex-start;padding:14px 15px}
+.st-key-shortcuts button:hover,.st-key-directory button:hover {background:#edf5ff;border-color:#8bacd8}
+.ig-overview {background:white;border:1px solid #dce4ed;border-radius:16px;overflow:hidden}
+.ig-worth {display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:22px 24px;color:white;background:#12355e}
+.ig-worth strong {display:block;font:650 clamp(23px,4.5vw,34px)/1.35 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.5px;margin:3px 0}
+.ig-worth span,.ig-worth small {color:#c4d7ef;font-size:14px}
+.ig-worth section:last-child {text-align:right}
+.ig-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:18px 24px}
+.ig-stats small,.ig-col small,.ig-total small {display:block;font-size:13px;line-height:1.65;color:#56677b}
+.ig-stats strong {display:block;font:650 19px/1.65 "Helvetica Neue",Arial,sans-serif}
+.ig-total {display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;padding:10px 24px;background:#f1f6fb}
+.ig-alert {margin-top:8px;line-height:1.65;color:#894207;background:#fff6e4;padding:10px 14px;border-radius:9px;font-size:14px}
+.ig-alloc {display:flex;height:10px;overflow:hidden;border-radius:4px;gap:2px;margin:3px 0 9px}
+.ig-grid {display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;column-gap:10px;align-items:center;
+          border-bottom:1px solid #dce4ed;padding:13px 0;font-size:15px}
+.ig-grid:last-child {border:0;padding-bottom:2px}
+.ig-grid.labels {padding:0 0 9px;color:#56677b;font-size:13px}
+.ig-col {text-align:right;font-variant-numeric:tabular-nums}
+.ig-col:first-child {text-align:left}
+.ig-dot {display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:3px}
+.ig-ticker {font-weight:700;letter-spacing:.2px}
+.ig-quotes {display:grid;grid-template-columns:1fr 1fr;gap:1px;border:1px solid #dce4ed;border-radius:13px;
+            background:#dce4ed;overflow:hidden}
+.ig-quotes section {background:white;padding:16px 20px;min-width:0}
+.ig-quotes b {font-size:15px}
+.ig-quotes .ig-last {display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px;font-size:15px}
+.ig-last strong {font:650 25px/1.4 "Helvetica Neue",Arial,sans-serif}
+.ig-trend {display:flex;height:38px;align-items:end;gap:3px;margin:12px 0 6px}
+.ig-trend i {flex:1;background:#aac6e8;border-radius:2px 2px 0 0}
+.ig-trend i:last-child {background:#185bbc}
+.ui-day {padding:18px 20px;border-radius:12px;border-left:4px solid #185bbc;background:#e9f1fd}
+.ui-day .verdict {font-size:21px;font-weight:700;line-height:1.4}
+.ui-day .why {margin-top:5px;font-size:14px;line-height:1.65;color:#405673}
+.ui-day .warn {color:#a34b0a}
+.ui-sec {margin:12px 0 6px}
+.ui-card {background:white;padding:16px 19px;border-radius:13px;border:1px solid #dce4ed}
+@media (max-width:640px) {
+  [data-testid="stMainBlockContainer"] {padding:14px 14px 32px}
+  .stApp [data-testid="stVerticalBlock"] {gap:.65rem}
+  .ig-head b {font-size:18px}
+  .ig-head time {font-size:12px}
+  :is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] p {font-size:clamp(12px,3.65vw,14px)}
+  :is(.st-key-topnav,.st-key-sectionnav) label[data-baseweb="radio"] {padding-inline:2px}
+  .st-key-shortcuts button {padding:7px 2px}
+  .st-key-shortcuts button p {font-size:13px}
+  .st-key-directory button {padding:12px 7px}
+  .st-key-directory button p {font-size:14px}
+  .ig-worth {padding:16px 13px;gap:6px}
+  .ig-worth strong {font-size:clamp(18px,5.6vw,26px)}
+  .ig-worth span,.ig-worth small,.ig-stats small,.ig-total small {font-size:12px}
+  .ig-stats {padding:12px 13px;grid-template-columns:1fr 1fr;gap:10px 6px}
+  .ig-stats section:nth-child(even) {text-align:right}
+  .ig-stats strong {font-size:17px}
+  .ig-total {padding:9px 13px}
+  .ig-grid {column-gap:3px;font-size:clamp(12px,3.5vw,15px);grid-template-columns:1.1fr .95fr 1.1fr 1.1fr}
+  .ig-grid.labels,.ig-col small {font-size:clamp(10px,3vw,12px)}
+  .ig-dot {width:6px;height:6px;margin-right:4px}
+  .ui-card {padding:13px 11px}
+  .ig-quotes section {padding:12px}
+  .ig-quotes b {font-size:13px}
+  .ig-quotes .ig-last {gap:2px 7px;font-size:13px}
+  .ig-last strong {font-size:20px}
+  .stApp .ui-sec b {font-size:18px}
+  .ui-day {padding:14px}
+  .ui-day .verdict {font-size:18px}
+}
+""" + f"""
 .ui-num {{ font-family: {NUM}; font-variant-numeric: tabular-nums; letter-spacing: .2px; }}
-.ui-brand {{ margin: 0 0 14px; }}
-.ui-brand .eyebrow {{ font-size: 12px; letter-spacing: 3px; color: {BRASS_DEEP}; font-weight: 600; }}
-.ui-brand .title {{ font-family: {SERIF}; font-size: 30px; font-weight: 700; letter-spacing: 1px; margin: 4px 0 2px; }}
-.ui-brand .tag {{ color: {MUTED}; font-size: 14px; }}
-.ui-brand .rule {{ width: 40px; height: 2px; background: {BRASS}; margin-top: 12px; }}
-.ui-sec {{ margin: 34px 0 12px; }}
 .ui-sec b {{ font-family: {SERIF}; font-size: 21px; font-weight: 700; letter-spacing: .5px; }}
 .ui-sec span {{ display: block; color: {MUTED}; font-size: 13px; margin-top: 3px; }}
-.ui-card {{ padding: 15px 17px; border-radius: 14px; background: #fff; border: 1px solid {LINE}; margin: 8px 0;
-           box-shadow: 0 1px 2px rgba(13,27,46,.04), 0 6px 18px rgba(13,27,46,.035); }}
-.ui-chip {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; margin: 0 6px 6px 0;
-           background: #fff; border: 1px solid {LINE}; color: {INK}; white-space: nowrap; }}
-.ui-day {{ display: flex; gap: 20px; padding: 22px 22px 14px; border-radius: 18px; color: #fff; margin: 6px 0 6px;
-          background: radial-gradient(120% 140% at 100% 0%, {NAVY2} 0%, {NAVY} 60%);
-          box-shadow: inset 0 0 0 1px rgba(176,138,78,.35), 0 14px 34px rgba(13,27,46,.20); }}
-.ui-day .date {{ min-width: 66px; text-align: center; border-right: 1px solid rgba(176,138,78,.35); padding-right: 18px; }}
-.ui-day .date .m {{ font-size: 12px; letter-spacing: 2px; color: {BRASS}; }}
-.ui-day .date .d {{ font-family: {NUM}; font-size: 50px; line-height: 1.05; margin: 2px 0; }}
-.ui-day .date .w {{ font-size: 12px; color: rgba(255,255,255,.55); }}
-.ui-day .eyebrow {{ font-size: 12px; letter-spacing: 2px; color: {BRASS}; display: flex; align-items: center; gap: 8px; }}
-.ui-day .eyebrow i {{ width: 8px; height: 8px; border-radius: 50%; display: inline-block; }}
-.ui-day .verdict {{ font-family: {SERIF}; font-size: 30px; font-weight: 700; line-height: 1.3; margin: 4px 0 2px; }}
-.ui-day .why {{ font-size: 15px; line-height: 1.65; margin: 6px 0 12px; color: rgba(255,255,255,.82); }}
-.ui-day .ui-chip {{ background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); color: #fff; }}
-.ui-day .ui-chip span {{ filter: brightness(1.45) saturate(1.1); }}
-.ui-day .warn {{ color: #ffb27a; }}
 .ui-row {{ display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-top: 1px solid {LINE}; }}
 .ui-row:first-child {{ border-top: none; }}
 .ui-tag {{ color: #fff; border-radius: 6px; padding: 2px 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }}
@@ -78,8 +134,8 @@ table.ui-table tr:last-child td {{ border-bottom: none; }}
 .ui-origin {{ border-left: 3px solid {BRASS}; background: #fbfaf7; border-radius: 0 10px 10px 0; padding: 9px 13px;
              margin: 4px 0 14px; font-size: 14px; line-height: 1.65; }}
 .ui-origin .src {{ font-size: 12px; color: {BRASS_DEEP}; font-weight: 600; letter-spacing: .5px; }}
-.ui-origin details summary {{ cursor: pointer; color: {BRASS_DEEP}; font-size: 13px; margin-top: 2px; }}
-.ui-origin details div {{ margin-top: 6px; }}
+.ui-origin summary {{ cursor: pointer; color: {BRASS_DEEP}; font-size: 13px; margin-top: 2px; }}
+.ui-origin div {{ margin-top: 6px; }}
 .ui-feats {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 6px 0 14px; }}
 .ui-feat {{ background: #fff; border: 1px solid {LINE}; border-radius: 14px; padding: 14px 15px; }}
 .ui-feat .k {{ font-size: 12px; letter-spacing: 1.5px; color: {BRASS_DEEP}; font-weight: 600; }}
@@ -100,13 +156,6 @@ table.ui-table tr:last-child td {{ border-bottom: none; }}
 @media (max-width: 640px) {{
   .stApp button[data-baseweb="tab"] {{ padding: 10px 9px 8px; }}
   .stApp button[data-baseweb="tab"] p {{ font-size: 14.5px; }}
-  .st-key-topnav label[data-baseweb="radio"] {{ padding: 10px 9px 8px; }}
-  .st-key-topnav label[data-baseweb="radio"] p {{ font-size: 14.5px; }}
-  .ui-brand .title {{ font-size: 25px; }}
-  .ui-day {{ gap: 13px; padding: 16px 14px 10px; }}
-  .ui-day .date {{ min-width: 48px; padding-right: 12px; }}
-  .ui-day .date .d {{ font-size: 38px; }}
-  .ui-day .verdict {{ font-size: 23px; }}
 }}
 @media (prefers-reduced-motion: reduce) {{ * {{ transition: none !important; animation: none !important; }} }}
 </style>
@@ -136,9 +185,54 @@ def pills(label, options, key, default=None, where=st, **kw):
     return value
 
 
-def brand(title, tagline, eyebrow="天天的定投笔记"):
-    st.markdown(f'<div class="ui-brand"><div class="eyebrow">{esc(eyebrow)}</div><div class="title">{esc(title)}</div>'
-                f'<div class="tag">{esc(tagline)}</div><div class="rule"></div></div>', unsafe_allow_html=True)
+PAGES = {"today": "总览", "account": "我的账户", "short": "短线实验", "learn": "市场", "tools": "工具"}
+
+
+def go(page, view=""):
+    st.session_state["requested_route"] = (page, view)
+
+
+def navigation():
+    now = pd.Timestamp.now(tz="Asia/Shanghai")
+    st.markdown(f'<div class="ig-head"><b><span class="ig-mark" aria-hidden="true"><i></i><i></i><i></i></span>'
+                f'天天投资</b><time>{now:%Y 年 %m 月 %d 日}　周{WEEKDAYS[now.weekday()]}</time></div>',
+                unsafe_allow_html=True)
+    page, view = st.session_state.pop("requested_route", (st.query_params.get("p", "today"),
+                                                          st.query_params.get("view", "")))
+    if page == "ai":
+        page, view = "tools", "ai"
+    if page not in PAGES:
+        page, view = "today", ""
+    params = {"p": page}
+    if view:
+        params["view"] = view
+    if st.query_params.to_dict() != params:
+        st.query_params.from_dict(params)
+    if st.session_state.get("nav_page") != page:
+        st.session_state.nav_page = page
+    with st.container(key="topnav"):
+        st.radio("主导航", list(PAGES), format_func=PAGES.get, horizontal=True, key="nav_page", width="stretch",
+                 label_visibility="collapsed", on_change=lambda: go(st.session_state.nav_page))
+    return page
+
+
+def section_nav(page, views):
+    view = st.query_params.get("view")
+    if view not in views:
+        view = next(iter(views))
+    key = "view_" + page
+    if st.session_state.get(key) != view:
+        st.session_state[key] = view
+    with st.container(key="sectionnav"):
+        st.radio("栏目", list(views), format_func=views.get, key=key, horizontal=True, width="stretch",
+                 label_visibility="collapsed", on_change=lambda: go(page, st.session_state[key]))
+    return view
+
+
+def shortcuts(items):
+    with st.container(key="shortcuts"):
+        for col, (title, page, view) in zip(st.columns(len(items)), items):
+            col.button(title, on_click=go, args=(page, view), width="stretch", key=f"quick_{page}_{view}")
 
 
 def section(title, hint=None):
@@ -154,23 +248,18 @@ def move(x, digits=2):
     return f'<span class="ui-num" style="color:{color}">{arrow}{abs(x):.{digits}%}</span>'
 
 
-def chip(text):
-    return f'<span class="ui-chip">{text}</span>'
+def grid_row(cells, labels=False):
+    kind = " labels" if labels else ""
+    return f'<div class="ig-grid{kind}">' + "".join(f'<div class="ig-col">{c}</div>' for c in cells) + "</div>"
 
 
 def tag(text, color):
     return f'<span class="ui-tag" style="background:{color}">{esc(text)}</span>'
 
 
-def day_card(verdict, why, tone, chips=(), extra="", label="今日一签"):
-    now = pd.Timestamp.now(tz="Asia/Shanghai")
-    st.markdown(
-        f'<div class="ui-day">'
-        f'<div class="date"><div class="m">{now.month} 月</div><div class="d">{now.day}</div>'
-        f'<div class="w">周{WEEKDAYS[now.weekday()]}</div></div>'
-        f'<div style="flex:1;min-width:0"><div class="eyebrow"><i style="background:{tone}"></i>{esc(label)}</div>'
-        f'<div class="verdict">{esc(verdict)}</div>'
-        f'<div class="why">{why}</div>{"".join(chips)}{extra}</div></div>', unsafe_allow_html=True)
+def day_card(verdict, why, tone):
+    st.markdown(f'<div class="ui-day" style="border-color:{tone}"><div class="verdict">{esc(verdict)}</div>'
+                f'<div class="why">{why}</div></div>', unsafe_allow_html=True)
 
 
 def card(inner, style=""):
@@ -186,7 +275,7 @@ GLOSSARY = {
     "SPYM": "一只 ETF，跟踪标普 500 指数，覆盖美国 500 家大公司，行业更分散，波动比纳指小。",
     "定投": "每隔固定时间买入固定金额，不管涨跌。目的不是买在最低点，而是不用猜时机、也不会因为情绪乱操作。",
     "70/30": "这里的默认比例：70% 的钱买纳指 100（QQQM），30% 买标普 500（SPYM）。",
-    "回撤 / 浮亏": "从最高点往下跌了多少。只要不卖，浮亏就还不是真的亏；但要有心理准备。",
+    "回撤 / 浮亏": "回撤是从一段时间的最高点下跌的幅度。浮亏是仍持有的股票市值低于持仓成本的部分。",
     "200 日均线": "过去 200 个交易日收盘价的平均值，常用来粗略判断长期趋势。价格在它下面，说明近一年走势偏弱。",
     "把握度 ★": "这条规则背后有多少历史证据。★★★ 有几十年数据支持；★★ 风控或常识；★ 证据弱，只作提醒；☆ 实验中。"
                "它说的是规则可不可靠，不是“明天会涨”的把握。",
@@ -194,8 +283,8 @@ GLOSSARY = {
 }
 
 
-def glossary(keys=None):
-    with st.expander("看不懂的词？点这里"):
+def glossary(keys=None, expanded=False):
+    with st.expander("投资术语", expanded=expanded):
         st.markdown("\n".join(f"- **{k}**：{v}" for k, v in GLOSSARY.items() if keys is None or k in keys))
 
 
@@ -262,17 +351,15 @@ def origin(key):
     """在模块标题下标出：这块来自哪条抖音、它是干什么的、用大白话解释。"""
     vid, does, plain = ORIGINS[key]
     src, idea = VIDEOS[vid]
-    st.markdown(f'<div class="ui-origin"><div class="src">灵感来源 · {esc(src)}</div>'
-                f'<div><b>这块是干什么的：</b>{does}</div>'
-                f'<details><summary>用大白话解释</summary><div><b>视频的观点：</b>{idea}</div><div>{plain}</div></details></div>',
-                unsafe_allow_html=True)
+    st.markdown(f'<details class="ui-origin"><summary>概念与来源</summary><div class="src">{esc(src)}</div>'
+                f'<div>{does}</div><div>{idea}</div><div>{plain}</div></details>', unsafe_allow_html=True)
 
 
-MODULE_PLACE = {"today_why": "看懂市场 · 今天为什么涨跌（「今天」页的“市场一句话”也用它）", "events": "看懂市场 · 接下来的大事",
-                "rates": "看懂市场 · 利率", "economy": "看懂市场 · 通胀和就业", "chain": "看懂市场 · AI 产业链地图",
-                "f13": "看懂市场 · 大佬在买什么", "dip": "工具箱 · 规则实验室 ①", "diversify": "工具箱 · 规则实验室 ②",
-                "pitfalls": "工具箱 · 规则实验室 ③", "ai_review": "AI 研究 · 每日持仓体检（登录后）",
-                "research": "AI 研究 · 个股研究和问答（登录后）"}
+MODULE_PLACE = {"today_why": "市场 · 速览", "events": "市场 · 日历",
+                "rates": "市场 · 宏观 · 美债利率", "economy": "市场 · 宏观 · 通胀和就业", "chain": "市场 · 产业链",
+                "f13": "市场 · 机构", "dip": "工具 · 规则实验室 ①", "diversify": "工具 · 规则实验室 ②",
+                "pitfalls": "工具 · 规则实验室 ③", "ai_review": "工具 · AI 研究 · 持仓体检（登录后）",
+                "research": "工具 · AI 研究 · 个股研究和问答（登录后）"}
 
 
 def feature_map():

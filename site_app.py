@@ -1,4 +1,4 @@
-"""公开网站：美股指数定投入门 + 行情 + 计算器 + 选股参考。不读取任何个人账户数据。
+"""投资总览、个人账户、短线模拟与研究工具。账户数据仅在登录后按权限读取。
 
 本地预览：.venv/bin/streamlit run site_app.py --server.port 8502
 """
@@ -13,6 +13,7 @@ import streamlit as st
 import cloud_api
 import invest
 import lessons
+import ledger
 import macro
 import market_data
 import signals
@@ -26,7 +27,7 @@ import site_today
 import site_ui
 
 # Streamlit Cloud 拉到新代码后只重新执行本文件，已导入的本地模块会一直是旧版，直到应用重启。
-for _mod in (market_data, signals, invest, cloud_api, macro, lessons, site_ui, decision_journal, site_decisions, site_account, site_macro, site_today,
+for _mod in (ledger, market_data, signals, invest, cloud_api, macro, lessons, site_ui, decision_journal, site_decisions, site_account, site_macro, site_today,
              site_lab, site_short):
     _mtime = Path(_mod.__file__).stat().st_mtime
     if getattr(_mod, "_loaded_mtime", None) != _mtime:
@@ -36,8 +37,8 @@ ROOT = Path(__file__).resolve().parent
 GUIDE = ROOT / "public" / "美股定投入门手册.md"
 PDF = ROOT / "public" / "美股定投入门手册.pdf"
 
-st.set_page_config(page_title="美股指数定投入门 · 天天", page_icon="📈", layout="centered")
-UP, DOWN = "#d62728", "#16a34a"
+st.set_page_config(page_title="天天投资 · 美股账户与研究", page_icon="📈", layout="centered")
+UP, DOWN = site_ui.UP, site_ui.DOWN
 
 
 @st.cache_data(ttl=86400, show_spinner="正在下载历史行情（首次约 1 分钟）…")
@@ -45,21 +46,13 @@ def history():
     return invest.history(["QQQ", "SPY"])
 
 
-@st.cache_data(ttl=900, show_spinner=False)
-def _recent():
-    d, _ = market_data.closes(["QQQM", "SPYM"], "2y")
-    if any(t not in d or d[t].dropna().size < 260 for t in ("QQQM", "SPYM")):
-        raise RuntimeError("incomplete download")
-    return d.ffill()
-
-
 def recent():
-    for _ in range(3):
-        try:
-            return _recent()
-        except RuntimeError:
-            continue
-    raise RuntimeError("行情下载失败")
+    d = site_macro._index_closes()
+    through = market_data.expected_session()
+    if any(t not in d or d[t].dropna().size < 260 or d.attrs["last_observed"].get(t) != through
+           for t in ("QQQM", "SPYM")):
+        raise RuntimeError("incomplete download")
+    return d
 
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -78,32 +71,15 @@ def signed(x, fmt="+.2f", unit="%"):
 
 
 site_ui.css()
-masthead = st.container()
-
 SESSION = site_account.current_session()
+page = site_ui.navigation()
 
-# 不用 st.tabs：它不记得选中的页，任何控件触发重跑都可能跳回第一页。
-PAGES = {"today": "今天", "short": "短线实验", "account": "我的账户", "ai": "AI 研究", "learn": "看懂市场", "tools": "工具箱"}
-if "nav" not in st.session_state:
-    st.session_state.nav = PAGES.get(st.query_params.get("p"), "今天")
-with st.container(key="topnav"):
-    page = st.radio("页面", list(PAGES.values()), key="nav", horizontal=True, label_visibility="collapsed")
-st.query_params["p"] = next(k for k, v in PAGES.items() if v == page)
-
-with masthead:
-    if page == "短线实验":
-        site_ui.brand("短线实验", "美股中小盘放量跳空策略", eyebrow="天天的投资笔记")
-    else:
-        site_ui.brand("美股指数定投入门", "低成本买下美国最大的几百家公司，然后交给时间")
-
-if page == "今天":
+if page == "today":
     site_today.render(SESSION)
-elif page == "短线实验":
+elif page == "short":
     site_short.render()
-elif page == "我的账户":
+elif page == "account":
     site_account.account_tab(SESSION)
-elif page == "AI 研究":
-    site_account.ai_tab(SESSION if cloud_api.enabled() else None)
 
 
 # ---------------------------------------------------------------- 入门手册
@@ -150,10 +126,15 @@ def market_tab():
         st.markdown(f"- **VIX 恐慌指数** {vix:.1f}（20 以下算平静，30 以上算恐慌）\n- **美国 10 年期国债收益率** {tnx:.2f}%（越高，股票估值压力越大）")
 
 
-if page == "看懂市场":
-    st.subheader("市场温度")
-    market_tab()
-    site_macro.render(learn_only=True)
+if page == "learn":
+    view = site_ui.section_nav("learn", {"brief": "速览", "events": "日历", "macro": "宏观", "industry": "产业链", "funds": "机构"})
+    if view == "brief":
+        site_macro._safe(site_macro._today, "收盘解读")
+        site_ui.origin("today_why")
+        site_ui.section("市场温度")
+        market_tab()
+    else:
+        site_macro.render_topic(view)
 
 
 # ---------------------------------------------------------------- 定投计算器
@@ -237,14 +218,43 @@ def pick_tab():
                     "≥5 位分析师覆盖。综合分 = 动量 50% + 利润率 25% + 分析师目标价空间 25%。")
 
 
-TOOLS = {"定投计算器": calc_tab, "规则实验室": site_lab.render, "历史数据": hist_tab, "选股参考": pick_tab, "入门手册": guide_tab,
-         "功能地图": site_ui.feature_map}
-if page == "工具箱":
-    pick = site_ui.pills("工具", TOOLS, key="tool", label_visibility="collapsed")
-    TOOLS[pick]()
+TOOLS = {
+    "calc": ("定投计算器", "calculate", calc_tab),
+    "risk": ("收益与风险", "monitoring", lambda: site_today.projections(SESSION)),
+    "history": ("历史走势", "show_chart", hist_tab),
+    "lab": ("规则实验室", "science", site_lab.render),
+    "ai": ("AI 研究", "forum", lambda: site_account.ai_tab(SESSION)),
+    "pick": ("选股参考", "manage_search", pick_tab),
+    "lesson": ("每日一课", "school", site_macro._lesson_box),
+    "guide": ("入门手册", "auto_stories", guide_tab),
+    "origins": ("研究来源", "library_books", site_ui.feature_map),
+    "terms": ("投资词典", "dictionary", lambda: site_ui.glossary(expanded=True)),
+}
+
+
+def tool_directory():
+    groups = {"定投与回测": ("calc", "risk", "history", "lab"),
+              "个股分析": ("ai", "pick"), "学习与资料": ("lesson", "guide", "terms", "origins")}
+    with st.container(key="directory"):
+        for title, entries in groups.items():
+            site_ui.section(title)
+            for i in range(0, len(entries), 2):
+                for col, name in zip(st.columns(2), entries[i:i+2]):
+                    label, icon, _ = TOOLS[name]
+                    col.button(label, icon=f":material/{icon}:", key="open_" + name, width="stretch",
+                               on_click=site_ui.go, args=("tools", name))
+
+
+if page == "tools":
+    pick = st.query_params.get("view")
+    if pick in TOOLS:
+        label, _, render = TOOLS[pick]
+        st.button("全部工具", icon=":material/arrow_back:", on_click=site_ui.go, args=("tools",))
+        if pick not in ("ai", "lab"):
+            site_ui.section(label)
+        render()
+    else:
+        tool_directory()
 
 st.divider()
-st.caption("所有数据来自真实历史行情；历史不代表未来。本网站只提供信息和计算工具，不构成投资建议，"
-           "不代客理财、不带单、不收取任何费用。请不要把银行账号和密码告诉任何人。")
-st.markdown(f'<div class="ui-sign"><b>天天</b> 做的小工具 · {pd.Timestamp.now(tz="Asia/Shanghai").year}</div>',
-            unsafe_allow_html=True)
+st.caption("天天投资　行情可能延迟。历史与模拟结果仅供研究，交易以券商回单为准。")

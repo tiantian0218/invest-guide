@@ -12,49 +12,109 @@ import streamlit.components.v1 as components
 import cloud_api
 import site_ui as ui
 import market_data
+import ledger
 
 UP, DOWN = "#d62728", "#16a34a"
-CORE = ["QQQM", "SPYM"]
 COOKIE = "ig_rt"
 COOKIE_DAYS = 30
 
 
-def summarize(deposits, trades, prices):
-    """返回 (持仓表, 汇总字典)。卖出时股数填负数。"""
-    tr = pd.DataFrame(trades, columns=cloud_api.TABLES["trades"])
-    dep = pd.DataFrame(deposits, columns=cloud_api.TABLES["deposits"])
-    for c in ("shares", "price_usd", "fee_usd"):
-        tr[c] = pd.to_numeric(tr[c]).fillna(0)
-    for c in ("cny", "usd"):
-        dep[c] = pd.to_numeric(dep[c]).fillna(0)
-    rows = []
-    for t, g in tr.groupby("ticker"):
-        sh = cost = 0.0
-        for _, r in g.sort_values("date").iterrows():
-            if r["shares"] > 0:
-                cost += r["shares"] * r["price_usd"] + r["fee_usd"]
-                sh += r["shares"]
-            elif sh > 0:
-                cost *= max(0.0, 1 + r["shares"] / sh)
-                sh += r["shares"]
-        if sh <= 1e-9:
-            continue
-        px = prices.get(t)
-        mv = sh * px if px else None
-        rows.append({"代码": t, "股数": sh, "平均成本": cost / sh, "现价": px, "市值": mv,
-                     "盈亏": mv - cost if mv is not None else None, "成本": cost})
-    pos = pd.DataFrame(rows)
-    spent = float((tr["shares"] * tr["price_usd"] + tr["fee_usd"]).sum())
-    cash = float(dep["usd"].sum()) - spent
-    mv = float(pos["市值"].fillna(pos["成本"]).sum()) if len(pos) else 0.0
-    return pos, {"cash": cash, "mv": mv, "total": mv + cash, "in_usd": float(dep["usd"].sum()),
-                 "in_cny": float(dep["cny"].sum()), "cost": float(pos["成本"].sum()) if len(pos) else 0.0}
-
-
 @st.cache_data(ttl=900, show_spinner=False)
-def _prices(tickers):
-    d, _ = market_data.closes(list(tickers), "6mo")
-    return {t: float(d[t].dropna().iloc[-1]) for t in tickers if t in d and d[t].notna().any()}
+def _closes(tickers, day):
+    return market_data.account_closes(tickers, day)
+
+
+def account_report(dep, tr):
+    day = market_data.expected_session()
+    _, trades = ledger.frames(dep, tr)
+    held = trades.groupby("ticker")["shares"].sum()
+    active = trades.loc[trades.date.astype(str) >= day.strftime("%F"), "ticker"]
+    tickers = tuple(sorted(set(held[held.abs() > 1e-9].index) | set(active)))
+    try:
+        prices = _closes(tickers, day) if tickers else pd.DataFrame()
+    except Exception:
+        prices = pd.DataFrame()
+    try:
+        hkd, cny = _fx()
+    except Exception:
+        hkd = cny = None
+    return ledger.report(dep, tr, prices, day, cny, hkd)
+
+
+def _pnl_color(value):
+    if value is None or pd.isna(value) or abs(value) < .005:
+        return ui.INK
+    return ui.UP if value > 0 else ui.DOWN
+
+
+def show_overview(sm):
+    money = ledger.amount
+    u, mv = sm["unrealized"], sm["mv"]
+    rate = sm["usdhkd"]
+    floating = f'{u / sm["cost"]:+.2%}' if sm["cost"] and u is not None else ""
+    if rate and mv is not None:
+        hk_mv = "约 " + money(mv * rate, "HK$")
+        hk_profit = "约 " + money(u * rate, "HK$", True)
+    else:
+        hk_mv, hk_profit = "按收盘价估值", "汇率暂缺" if mv is not None else "等待行情"
+    stats = "".join(f'<section><small>{label}</small><strong style="color:{_pnl_color(sm[key])}">{value}</strong>'
+                    f'<small>{hint}</small></section>' for key, label, value, hint in ledger.metrics(sm))
+    latest = sm["latest"] or "暂无"
+    st.markdown(f'<div class="ig-overview"><div class="ig-worth">'
+                f'<section><span>持仓市值</span><strong>{money(mv)}</strong><small>{hk_mv}</small></section>'
+                f'<section><span>持仓浮盈亏　{floating}</span><strong>{money(u, signed=True)}</strong>'
+                f'<small>{hk_profit}</small></section></div><div class="ig-stats">{stats}</div>'
+                f'<div class="ig-total"><small>美东收盘 {sm["day"]}</small><small>最近成交 {latest}</small></div></div>',
+                unsafe_allow_html=True)
+    if notes := ledger.warnings(sm):
+        st.markdown('<div class="ig-alert">' + '<br>'.join(ui.esc(n) for n in notes) + '</div>', unsafe_allow_html=True)
+
+
+def _positions(pos, sm):
+    money = ledger.amount
+    daily = {r["ticker"]: r["usd"] for r in sm["daily_rows"]}
+    if len(pos):
+        ui.section("持仓明细", "美元计价，按持仓市值排序。占比按股票市值计算。")
+        palette = ["#184e91", "#23938d", "#7e69bb", "#d79c44", "#688cb6", "#9caebe"]
+        bars, rows = [], []
+        for i, (_, r) in enumerate(pos.sort_values("市值", ascending=False).iterrows()):
+            t = r["代码"]
+            color = palette[i % len(palette)]
+            weight = r["市值"] / sm["mv"] if sm["mv"] else None
+            if weight is not None:
+                bars.append(f'<i style="width:{weight:.4%};background:{color}"></i>')
+            pct = f'{r["盈亏%"]:+.2%}' if pd.notna(r["盈亏%"]) else "—"
+            share = f"{weight:.1%}" if weight is not None else "—"
+            rows.append(ui.grid_row([
+                f'<span class="ig-dot" style="background:{color}"></span><span class="ig-ticker">{ui.esc(t)}</span>'
+                f'<small>{r["股数"]:g} 股 · {share}</small>',
+                f'{money(r["现价"])}<small>{money(r["平均成本"])}</small>',
+                f'{money(r["市值"])}<small>{money(daily.get(t), signed=True)}</small>',
+                f'<b style="color:{_pnl_color(r["盈亏"])}">{money(r["盈亏"], signed=True)}</b><small>{pct}</small>',
+            ]))
+        strip = '<div class="ig-alloc">' + "".join(bars) + '</div>' if bars else ""
+        ui.card(strip + ui.grid_row(["股票 / 占比", "现价 / 成本", "市值 / 当日", "浮盈亏"], labels=True) + "".join(rows))
+    else:
+        st.caption("目前没有在持股票。")
+    closed = [r for r in sm["daily_rows"] if abs(r["shares"]) < 1e-9]
+    for r in closed:
+        st.caption(f'{r["ticker"]} 已清仓，当日盈亏 {money(r["usd"], signed=True)} 已计入。')
+    if sm["sales"] and not sm["invalid"]:
+        with st.expander(f'已实现盈亏明细 · {len(sm["sales"])} 笔卖出'):
+            st.dataframe([{"美东日期": r["date"], "代码": r["ticker"], "股数": r["shares"],
+                           "已实现盈亏": money(r["realized"], signed=True)}
+                          for r in sorted(sm["sales"], key=lambda r: r["date"], reverse=True)], hide_index=True)
+    with st.expander("资金对账与盈亏算法", expanded=sm["cash"] < -.005):
+        st.write(f"账面现金 **{money(sm['cash'])}**　账面净值 **{money(sm['total'])}**")
+        st.caption(f"已记录入金 {money(sm['in_cny'], '¥')}，折合 {money(sm['in_usd'])}。账面现金按美元入金减买入、加卖出、扣费用计算，券商购买力需另行核对。")
+        st.write("持仓浮盈亏按剩余股数的移动平均成本计算。买入费用计入成本，卖出费用从已实现盈亏中扣除。"
+                 "已实现盈亏包括历史全部卖出，汇丰的“上 1 个月”只覆盖部分日期。")
+        st.write("当日盈亏用前后两个交易日市值之差，扣除当日买入额和费用，加回卖出额。行情源可能对分红复权。股票累计按账本成交计算，未记入的股息不包含在内。")
+        if sm["usdcny"] and sm["cny"] is not None:
+            st.write(f'按 1 美元兑 {sm["usdcny"]:.4f} 元折算，股票盈亏 {money(sm["stock"]*sm["usdcny"],"¥",True)}'
+                     f'，汇率及换汇影响 {money(sm["fx"],"¥",True)}，合计 {money(sm["cny"],"¥",True)}。')
+        if sm["usdhkd"]:
+            st.caption(f'港元金额按 1 美元兑 {sm["usdhkd"]:.4f} 港元估算，报价时间与券商可能有差异。')
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -182,14 +242,6 @@ def _login_box():
                     st.error(str(e))
 
 
-def _money(x, unit="$"):
-    return f"{'−' if x < 0 else ''}{unit}{abs(x):,.2f}"
-
-
-def _colored(x, unit="$"):
-    return f'<span style="color:{UP if x >= 0 else DOWN}">{"+" if x >= 0 else ""}{_money(x, unit)}</span>'
-
-
 def _signed(x, unit, digits=2):
     return f"{'+' if x >= 0 else '−'}{unit}{abs(x):,.{digits}f}"
 
@@ -202,11 +254,6 @@ def _card(label, main, sub, color=None):
             f'<div style="color:{ui.MUTED};font-size:13px">{sub}</div></div>')
 
 
-def _cell(main, sub, color=None):
-    style = f' style="color:{color}"' if color else ""
-    return f'<span{style}><b>{main}</b></span><br><span style="color:#9ca3af;font-size:12px">{sub}</span>'
-
-
 def _logout(s=None):
     if s is not None:
         cloud_api.logout(s.tokens["access_token"])
@@ -215,7 +262,7 @@ def _logout(s=None):
 
 
 def current_session():
-    """整页只调用一次（读 cookie 的组件每次运行只能出现一次），结果交给「今天」和「我的账户」共用。"""
+    """整页只调用一次（读 cookie 的组件每次运行只能出现一次），结果交给「总览」和「我的账户」共用。"""
     return _session() if cloud_api.enabled() else None
 
 
@@ -227,179 +274,118 @@ def account_tab(s):
     _sync_cookie()
 
 
-def money_strip(s):
-    """首页用的一行「我的钱」，返回人民币总资产（拿不到返回 None）。"""
-    try:
-        dep, tr = s.rows("deposits"), s.rows("trades")
-    except cloud_api.CloudError:
-        return None
-    if not dep and not tr:
-        return None
-    tickers = tuple(sorted({r["ticker"] for r in tr} | set(CORE)))
-    try:
-        prices, (_, usdcny) = _prices(tickers), _fx()
-    except Exception:
-        return None
-    pos, sm = summarize(dep, tr, prices)
-    total = sm["total"] * usdcny
-    pnl = total - sm["in_cny"]
-    pct = pnl / sm["in_cny"] * 100 if sm["in_cny"] else 0.0
-    a, b, c = st.columns(3)
-    a.markdown(_card("总资产", f"¥{total:,.0f}", f"${sm['total']:,.2f}"), unsafe_allow_html=True)
-    b.markdown(_card("总盈亏", f"{_signed(pnl, '¥', 0)}", f"{pct:+.2f}%（含汇率）", UP if pnl >= 0 else DOWN),
-               unsafe_allow_html=True)
-    c.markdown(_card("可用现金", f"¥{sm['cash'] * usdcny:,.0f}", f"${sm['cash']:,.2f}"), unsafe_allow_html=True)
-    st.caption("持仓明细、记账和「假如照做了」回溯在「我的账户」。")
-    return total
-
-
 def _account_body(s):
     if s is None:
         if st.session_state.pop("sb_cookie_pending", False):
-            st.caption("正在恢复上次的登录…")
-        ui.section("登录后，这个工具会变成你自己的投资助理")
-        _features([("专属信号", "按你的持仓算", "「今天」页的日签换成你自己的：该买什么、买多少、哪只个股该卖。"),
-                   ("自动记账", "汇丰成交即入账", "成交邮件自动写进记录，持仓、盈亏、人民币和汇率一起算好。"),
-                   ("复盘", "查看原始建议", "回看当时的提示、后续价格和月度仓位。"),
-                   ("AI 研究", "个股和问答", "输入股票名字就能得到多空辩论和操作建议，成绩公开打分。")])
+            st.caption("正在恢复登录…")
+        ui.section("我的账户", "登录后可查看持仓、记录买卖和入金、复盘投资判断。")
         _login_box()
         return
-    c1, c2 = st.columns([4, 1])
-    c1.caption(f"已登录：{s.email}")
-    if c2.button("退出登录"):
-        _logout(s)
-        st.rerun()
     try:
         shares = s.shares()
-    except cloud_api.CloudError as e:
-        _logout()
-        st.error(f"登录已过期，请重新登录（{e}）")
+    except cloud_api.CloudError:
+        st.error("无法读取账户权限，请刷新或重新登录。")
+        if st.button("重新登录"):
+            _logout()
+            st.rerun()
         return
     shared_to_me = [r for r in (shares or []) if r.get("viewer") == s.uid]
-    owner, readonly = s.uid, False
+    owner = s.uid
     if shared_to_me:
         names = {s.uid: "我自己的账户"} | {r["owner"]: f"{r['owner_email']} 的账户（只读）" for r in shared_to_me}
         owner = st.selectbox("查看", list(names), format_func=names.get)
-        readonly = owner != s.uid
+    readonly = owner != s.uid
+    views = {"positions": "持仓", "book": "记账", "records": "流水", "review": "复盘", "settings": "设置"}
+    if readonly:
+        del views["book"]
+        st.info("正在查看家人共享的只读账户。")
+    view = ui.section_nav("account", views)
+    if view == "settings":
+        st.caption(f"当前登录　{s.email}")
+        if st.button("退出登录"):
+            _logout(s)
+            st.rerun()
+        _share_box(s, shares)
+        _mail_guide()
+        return
     try:
         dep, tr = s.rows("deposits", owner=owner), s.rows("trades", owner=owner)
-    except cloud_api.CloudError as e:
-        _logout()
-        st.error(f"登录已过期，请重新登录（{e}）")
+    except cloud_api.CloudError:
+        st.error("账本暂时无法读取，请刷新重试或在设置中重新登录。")
         return
-    if readonly:
-        st.info("这是家人共享给你的账户，只能查看，不能修改。")
-
-    tickers = tuple(sorted({r["ticker"] for r in tr} | set(CORE)))
-    try:
-        prices, (usdhkd, usdcny) = _prices(tickers), _fx()
-    except Exception:
-        prices, usdhkd, usdcny = {}, None, None
-        st.warning("行情暂时获取失败，市值按成本显示。")
-    pos, sm = summarize(dep, tr, prices)
-
-    if readonly:
-        _signal_box(s, owner)
-    ui.section("我的钱", None if readonly else "今天要不要操作，看「今天」页最上面的日签")
-    if not dep and not tr:
-        st.markdown("这个账户还没有记录。" if readonly else
-                    "还没有记录。钱到账后先在下面**记一笔入金**，买入成交后**记一笔成交**。")
-        views = ["记账", "复盘"] + ([] if readonly else ["自动记账与共享"])
-        view = ui.pills("看什么", views, key="acct_view_empty", default="复盘" if st.query_params.get("view")=="review" else "记账", label_visibility="collapsed")
-    else:
-        pnl_usd = sm["total"] - sm["in_usd"]
-        pct_usd = pnl_usd / sm["in_usd"] * 100 if sm["in_usd"] else 0.0
-        a, b, c = st.columns(3)
-        if usdcny:
-            hkd = (lambda x: f"HK${x * usdhkd:,.0f}") if usdhkd else (lambda x: "")
-            total_cny = sm["total"] * usdcny
-            pnl_cny = total_cny - sm["in_cny"]
-            pct_cny = pnl_cny / sm["in_cny"] * 100 if sm["in_cny"] else 0.0
-            a.markdown(_card("总资产", f"¥{total_cny:,.0f}", f"${sm['total']:,.2f} · {hkd(sm['total'])}"), unsafe_allow_html=True)
-            b.markdown(_card("总盈亏（人民币）", f"{_signed(pnl_cny, '¥', 0)}（{pct_cny:+.2f}%）",
-                             f"股票本身 {_signed(pnl_usd, '$')}（{pct_usd:+.2f}%）", UP if pnl_cny >= 0 else DOWN),
-                       unsafe_allow_html=True)
-            c.markdown(_card("可用现金", f"¥{sm['cash'] * usdcny:,.0f}", f"${sm['cash']:,.2f} · {hkd(sm['cash'])}"),
-                       unsafe_allow_html=True)
-            st.caption(f"累计转入 ¥{sm['in_cny']:,.0f}。按今日汇率 1 美元 = {usdcny:.4f} 元"
-                       + (f" = {usdhkd:.4f} 港币" if usdhkd else "") + " 折算。"
-                       "人民币盈亏 = 股票涨跌 + 汇率变化 + 换汇成本，所以会和美元盈亏不同。颜色按 A 股习惯：红涨绿跌。")
-        else:
-            a.markdown(_card("总资产", _money(sm["total"]), "汇率暂时获取失败，先按美元显示"), unsafe_allow_html=True)
-            b.markdown(_card("总盈亏", f"{_signed(pnl_usd, '$')}（{pct_usd:+.2f}%）", "美元口径", UP if pnl_usd >= 0 else DOWN),
-                       unsafe_allow_html=True)
-            c.markdown(_card("可用现金", _money(sm["cash"]), "美元"), unsafe_allow_html=True)
-        views = ["持仓", "复盘", "记账"] + ([] if readonly else ["自动记账与共享"])
-        view = ui.pills("看什么", views, key="acct_view", default="复盘" if st.query_params.get("view")=="review" else "持仓", label_visibility="collapsed")
-        if view == "持仓" and len(pos):
-            rate = usdcny or 0
-            rows = []
-            for _, r in pos.iterrows():
-                mv, pnl = r["市值"], r["盈亏"]
-                color = (UP if pnl >= 0 else DOWN) if pd.notna(pnl) else None
-                if rate and pd.notna(mv):
-                    mv_cell = _cell(f"¥{mv * rate:,.0f}", f"${mv:,.2f}")
-                    pnl_cell = _cell(_signed(pnl * rate, "¥", 0), _signed(pnl, "$"), color)
-                else:
-                    mv_cell = f"${mv:,.2f}" if pd.notna(mv) else "—"
-                    pnl_cell = _colored(pnl) if pd.notna(pnl) else "—"
-                pct = pnl / r["成本"] * 100 if pd.notna(pnl) and r["成本"] else None
-                rows.append({
-                    "代码": html.escape(str(r["代码"])), "股数": f"{r['股数']:g}",
-                    "现价（美元）": f"${r['现价']:,.2f}" if pd.notna(r["现价"]) else "—",
-                    "平均成本（美元）": f"${r['平均成本']:,.2f}",
-                    "市值": mv_cell, "盈亏": pnl_cell,
-                    "盈亏%": f'<span style="color:{color}">{pct:+.2f}%</span>' if pct is not None else "—",
-                })
-            st.markdown(pd.DataFrame(rows).to_html(index=False, escape=False, classes="ui-table"),
-                        unsafe_allow_html=True)
-            st.caption("美股以美元交易，现价和成本保留美元；市值和盈亏按今日汇率折成人民币，灰色小字为美元。"
-                       "价格为最近收盘价，每 15 分钟更新；以银行 App 显示为准。")
-    if view == "复盘":
+    if message := st.session_state.pop("saved_record", None):
+        st.success(message)
+    if view == "positions":
+        if not dep and not tr:
+            st.info("账户里还没有记录。")
+            if not readonly:
+                st.button("记第一笔入金", on_click=ui.go, args=("account", "book"))
+            return
+        pos, sm = account_report(dep, tr)
+        show_overview(sm)
+        _positions(pos, sm)
+        if readonly:
+            _signal_box(s, owner)
+    elif view == "review":
         import site_decisions
         try:
             review_payload = ((s.get_paper(owner) or {}).get("payload") or {})
-        except cloud_api.CloudError as exc:
-            st.error(f"复盘记录读取失败，请刷新重试。{exc}")
+        except cloud_api.CloudError:
+            st.error("复盘记录读取失败，请刷新重试。")
             return
-        site_decisions.render(s,owner,tr,readonly,review_payload)
+        site_decisions.render(s, owner, tr, readonly, review_payload)
         _whatif_box(review_payload)
         _monthly_box(s, owner)
-    elif view == "记账":
-        if readonly:
-            _records(s, dep, tr, readonly=True)
-            return
-        c1, c2 = st.columns(2)
-        with c1.expander("记一笔入金（钱换成美元到账后）", expanded=not dep):
-            with st.form("dep", clear_on_submit=True):
-                d = st.date_input("到账日期")
-                cny = st.number_input("转出的人民币", min_value=0.0, value=0.0, step=500.0)
-                usd = st.number_input("到账美元", min_value=0.0, value=0.0, step=1.0)
-                note = st.text_input("备注（可不填）")
-                if st.form_submit_button("保存入金"):
-                    if usd <= 0:
-                        st.error("请填写到账美元")
-                    else:
-                        s.insert("deposits", [{"date": str(d), "cny": cny, "usd": usd, "note": note}])
-                        st.rerun()
-        with c2.expander("记一笔成交（买入成交后）", expanded=bool(dep) and not tr):
-            with st.form("trade", clear_on_submit=True):
-                d = st.date_input("成交日期")
-                t = st.text_input("代码", value="QQQM").strip().upper()
-                n = st.number_input("股数（卖出填负数）", value=1.0, step=1.0)
-                p = st.number_input("成交价（美元）", min_value=0.0, value=0.0, step=0.01, format="%.2f")
-                fee = st.number_input("佣金（美元）", min_value=0.0, value=0.0, step=1.0)
-                note = st.text_input("备注（可不填）")
-                if st.form_submit_button("保存成交"):
-                    if not t or p <= 0 or n == 0:
-                        st.error("请填写代码、股数和成交价")
-                    else:
-                        s.insert("trades", [{"date": str(d), "ticker": t, "shares": n, "price_usd": p, "fee_usd": fee, "note": note}])
-                        st.rerun()
-        _records(s, dep, tr)
-    elif view == "自动记账与共享":
-        _mail_guide()
-        _share_box(s, shares)
+    elif view == "records":
+        _records(s, dep, tr, readonly)
+    elif not readonly:
+        _book(s, dep, tr)
+
+
+def _book(s, dep, tr):
+    mode = ui.pills("记一笔", ["买入", "卖出", "入金"], key="book_kind", default="买入" if dep else "入金")
+    if mode == "入金":
+        with st.form("dep"):
+            day = st.date_input("到账日期")
+            a, b = st.columns(2)
+            cny = a.number_input("转出人民币", min_value=0.0, step=500.0)
+            usd = b.number_input("到账美元", min_value=0.0, step=1.0)
+            note = st.text_input("备注（可选）")
+            if st.form_submit_button("保存入金", type="primary"):
+                if usd <= 0:
+                    st.error("请填写到账美元。")
+                    return
+                s.insert("deposits", [{"date": str(day), "cny": cny, "usd": usd, "note": note}])
+                st.session_state["_history_kind_last"] = "入金"
+                st.session_state.saved_record = f"已记入 {day} 到账的 ${usd:,.2f}。"
+                ui.go("account", "records")
+                st.rerun()
+        return
+    with st.form("trade_" + mode):
+        a, b = st.columns(2)
+        day = a.date_input("成交日期（美东）", value=pd.Timestamp.now(tz="America/New_York").date())
+        ticker = b.text_input("股票代码", placeholder="如 QQQM").strip().upper()
+        a, b, c = st.columns(3)
+        qty = a.number_input("成交股数", min_value=0.0, value=1.0, step=1.0, format="%.4f")
+        price = b.number_input("成交均价（美元）", min_value=0.0, step=.01, format="%.4f")
+        fee = c.number_input("费用（美元）", min_value=0.0, step=.01)
+        note = st.text_input("备注（可选）")
+        if st.form_submit_button("保存" + mode, type="primary"):
+            import re
+            if not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,14}", ticker) or price <= 0 or qty <= 0:
+                st.error("请核对股票代码、正数股数和成交均价。")
+                return
+            if mode == "卖出":
+                held = sum(float(r["shares"]) for r in tr if r["ticker"] == ticker and str(r["date"]) <= str(day))
+                if qty > held + 1e-9:
+                    st.error(f"截至当日账本持有 {held:g} 股，请核对股数或补录此前的买入。")
+                    return
+            s.insert("trades", [{"date": str(day), "ticker": ticker, "shares": qty if mode == "买入" else -qty,
+                                 "price_usd": price, "fee_usd": fee, "note": note}])
+            st.session_state["_history_kind_last"] = "全部成交"
+            st.session_state.saved_record = f"已记入 {day} {mode} {ticker} {qty:g} 股。"
+            ui.go("account", "records")
+            st.rerun()
 
 
 HSBC_SENDERS = ("HSBC@notification.hsbc.com.hk", "hsbc.notifications@message.hsbc.com.hk",
@@ -407,7 +393,7 @@ HSBC_SENDERS = ("HSBC@notification.hsbc.com.hk", "hsbc.notifications@message.hsb
 
 
 def _mail_guide():
-    ui.section("汇丰成交自动记账", "成交后 10 分钟内自动写进交易记录，并推送一条微信确认；全程不需要汇丰的账号密码")
+    ui.section("汇丰成交自动记账", "配置完成且邮箱授权有效时，电脑每 10 分钟检查一次成交邮件。请用券商回单核对入账结果。")
     flow = "".join(f'<div class="ui-step"><b>{a}</b><span>{b}</span></div>' for a, b in (
         ("汇丰", "成交后发邮件到你的 Outlook"), ("Outlook 规则", "原样重定向到 QQ 邮箱"),
         ("你的 Mac", "每 10 分钟读一次 QQ 邮箱"), ("网站 + 微信", "写入记录、同步、推送确认")))
@@ -441,13 +427,13 @@ def _features(items):
 
 
 def ai_tab(s):
-    ui.section("AI 研究", "几位 AI 分析师分工替你做功课：看走势、看财报、看新闻，再让看多和看空两方辩论")
+    ui.section("AI 研究", "查看个股研究、问答和历史体检。请核对每份报告的日期和数据来源。")
     if s is None:
         _features([("个股研究", "输入名字就能查", "英伟达、AAPL、SpaceX 都行。技术面、基本面、消息面三份报告，多空辩论后给出买入 / 观望 / 卖出和仓位上限。"),
                    ("问一个问题", "像问老师一样", "“利率涨了为什么纳指跌？”结合你的持仓用大白话回答。"),
                    ("每日持仓体检", "成绩公开", "每天早上给你持有的个股做一次多空体检，1 周 / 1 个月后和纳指比，判断对不对一目了然。")])
         ui.origin("research")
-        st.info("登录后可用，研究结果只有你自己能看到。登录入口在「我的账户」。")
+        st.button("前往我的账户登录", on_click=ui.go, args=("account",))
         return
     _ai_desk(s)
     _review_box(s, s.uid)
@@ -455,18 +441,37 @@ def ai_tab(s):
 
 
 def _records(s, dep, tr, readonly=False):
-    for table, label, cols in (("deposits", "入金记录", {"date": "日期", "cny": "人民币", "usd": "美元", "note": "备注"}),
-                               ("trades", "成交记录", {"date": "日期", "ticker": "代码", "shares": "股数", "price_usd": "价格",
-                                                    "fee_usd": "佣金", "note": "备注"})):
-        rows = dep if table == "deposits" else tr
-        if not rows:
-            continue
-        with st.expander(f"{label}（{len(rows)} 条）"):
-            df = pd.DataFrame(rows)
-            st.dataframe(df[list(cols)].rename(columns=cols), hide_index=True)
-            if readonly:
-                continue
-            pick = st.multiselect("删除记错的记录", df["id"], key=f"del_{table}",
+    category = ui.pills("流水类型", ["全部成交", "待核成交", "入金"], key="history_kind", label_visibility="collapsed")
+    deposits = category == "入金"
+    raw = dep if deposits else tr
+    if not raw:
+        st.info("暂无相关记录。")
+        return
+    df = pd.DataFrame(raw).sort_values(["date", "id"], ascending=False)
+    if deposits:
+        cols = {"date": "日期", "usd": "到账美元", "cny": "转出人民币", "note": "备注"}
+    else:
+        if category == "待核成交":
+            df = df[ledger.pending(df)]
+        symbols = sorted(df["ticker"].unique())
+        if symbols:
+            selected = st.selectbox("按股票筛选", ["全部股票"] + symbols)
+            if selected != "全部股票":
+                df = df[df.ticker == selected]
+        df = df.copy()
+        df["方向"] = df["shares"].apply(lambda qty: "买入" if qty > 0 else "卖出")
+        df["股数"] = df["shares"].abs()
+        cols = {"date": "美东日期", "ticker": "股票", "方向": "方向", "股数": "股数",
+                "price_usd": "价格 $", "fee_usd": "费用 $", "note": "备注"}
+    if df.empty:
+        st.info("暂无相关记录。")
+        return
+    st.caption(f"共 {len(df)} 笔，最近一笔在 {df.iloc[0]['date']}。")
+    st.dataframe(df[list(cols)].rename(columns=cols), hide_index=True, width="stretch")
+    if not readonly:
+        with st.expander("删除记错的记录"):
+            table = "deposits" if deposits else "trades"
+            pick = st.multiselect("选择要删除的记录", df["id"], key=f"del_{table}",
                                   format_func=lambda i: " · ".join(str(v) for v in df.loc[df["id"] == i, list(cols)[:-1]].iloc[0]))
             if pick and st.button("确认删除", key=f"btn_{table}"):
                 s.delete(table, pick)
@@ -658,8 +663,10 @@ def _review_box(s, owner):
     data = ((snap or {}).get("payload") or {}).get("reviews")
     if not data or not data.get("items"):
         return
-    updated = pd.Timestamp(data["updated"]).tz_convert("Asia/Shanghai")
-    with st.expander(f"每日持仓体检：看多 vs 看空（更新于 {updated:%m-%d %H:%M}）", expanded=False):
+    latest = max(str(item.get("date", "")) for item in data["items"].values())
+    with st.expander(f"持仓体检 · 最近行情 {latest}", expanded=False):
+        if latest < market_data.expected_session().strftime("%F"):
+            st.caption("本期尚未更新，以下为此前生成的分析。")
         ui.origin("ai_review")
         st.caption("由大模型根据行情、财务和新闻数据生成，**只是参考，不是信号**：今天该不该操作以上面的规则信号为准。")
         for t, r in data["items"].items():
@@ -753,8 +760,7 @@ def _ai_desk(s):
                      "q": q.strip()[:200], "at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat()}
             s.edit_paper(lambda p: p.update(requests=(p.get("requests") or [])[-29:] + [entry]))
             st.rerun()
-    st.caption("你的 Mac 每 2 分钟看一次有没有新问题；个股研究要 6 次 AI 调用，大约 3–5 分钟。"
-               "Mac 需要开机，并连着能访问网站数据库的网络（目前公司网络可以）。")
+    st.caption("研究任务由已配置的电脑处理，需要电脑在线、网络连通和有效的 AI 服务授权。若长期排队，请检查这三项。")
     if not reqs:
         return
     if st.button("刷新结果"):

@@ -1,14 +1,14 @@
 [theme]
 base = "light"
-primaryColor = "#0d1b2e"
-backgroundColor = "#f7f8fa"
+primaryColor = "#185bbc"
+backgroundColor = "#f6f8fb"
 secondaryBackgroundColor = "#eef1f5"
 textColor = "#0d1b2e"
 linkColor = "#1d4ed8"
 borderColor = "#e4e8ef"
 baseRadius = "10px"
 font = "PingFang SC, -apple-system, BlinkMacSystemFont, Hiragino Sans GB, Microsoft YaHei, Helvetica Neue, sans-serif"
-headingFont = "Songti SC, STSong, Noto Serif SC, Source Han Serif SC, SimSun, serif"
+headingFont = "PingFang SC, -apple-system, BlinkMacSystemFont, Microsoft YaHei, Helvetica Neue, sans-serif"
 
 [browser]
 gatherUsageStats = false

@@ -1,9 +1,11 @@
-"""网站首页「今天」：每天打开只需要看最上面那张日签。往下依次是：我的钱 → 每一项怎么做 → 心理准备 → 市场一句话。"""
+"""投资总览和工具页的风险测算。"""
 import numpy as np
 import pandas as pd
 import streamlit as st
 
 import invest
+import ledger
+import market_data
 import signals
 import site_account
 import site_macro
@@ -13,7 +15,7 @@ from site_ui import ACT, CALM, DOWN, FAINT, LINE, MUTED, UP, WARN, esc
 WEIGHT_Q = 0.7
 CRASHES = [("2000 年科网泡沫", "2000-03-01", "2002-12-31"), ("2008 年金融危机", "2007-10-01", "2009-06-30"),
            ("2020 年疫情", "2020-02-01", "2020-04-30"), ("2022 年加息", "2021-11-01", "2022-12-31")]
-ACTION_SIGNALS = {"买入", "加码", "卖出"}
+ACTION_SIGNALS = {"买入", "加码", "卖出", "减仓", "考虑卖出", "待核"}
 
 
 @st.cache_data(ttl=86400, show_spinner=False)
@@ -69,7 +71,7 @@ def confidence(asset, signal):
         return 1, "个股波动大，规则只管仓位和止损"
     if signal == "加码":
         return 2, ("大跌时照常定投、不要停最重要；多投的钱只用本来不打算投资的工资结余。"
-                   "回测显示平时攒现金专等大跌反而少赚（见工具箱 · 规则实验室）")
+                   "回测显示平时攒现金专等大跌反而少赚（见工具 · 规则实验室）")
     loss10 = ev.get("dca_loss_10y")
     return 3, (f"证据最强：{ev['start']} 年以来任意月份开始按月定投 70/30，满 10 年时亏钱的比例为 {loss10:.0%}，"
                f"满 5 年为 {ev['dca_loss_5y']:.0%}")
@@ -84,53 +86,42 @@ def _quotes():
     d = site_macro._index_closes()
     out = {}
     for t in ("QQQM", "SPYM"):
-        c = d[t].dropna()
-        trend = d["QQQ"].dropna() if t == "QQQM" and "QQQ" in d else c
+        end = d.attrs.get("last_observed", {}).get(t, d.index[-1])
+        c = d.loc[:end, t].dropna()
+        trend = d.loc[:end, "QQQ"].dropna() if t == "QQQM" and "QQQ" in d else c
         out[t] = {"price": float(c.iloc[-1]), "chg": float(c.iloc[-1] / c.iloc[-2] - 1),
-                  "dd": float(trend.iloc[-1] / trend.iloc[-252:].max() - 1), "date": c.index[-1]}
+                  "dd": float(trend.iloc[-1] / trend.iloc[-252:].max() - 1), "date": c.index[-1],
+                  "history": c.tail(20)}
     return out
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
-def _temperature():
-    t, label, _ = signals.market_temperature(_history()["QQQ"], _vix())
-    return t, label
+def _quote_strip(q):
+    sections = []
+    for ticker, label in (("QQQM", "纳指 100"), ("SPYM", "标普 500")):
+        item = q[ticker]
+        hist = item["history"]
+        low, span = hist.min(), hist.max() - hist.min()
+        bars = "".join(f'<i style="height:{(15 + 85 * (px-low) / span if span else 50):.1f}%" '
+                       f'title="{dt:%m-%d}　${px:.2f}"></i>' for dt, px in hist.items())
+        sections.append(f'<section><b>{label} · {ticker}</b><div class="ig-last"><strong>${item["price"]:.2f}</strong>'
+                        f'{ui.move(item["chg"])}</div><div class="ig-trend">{bars}</div>'
+                        f'<div class="ui-note">近 {len(hist)} 日走势 · 美东 {item["date"]:%m-%d}</div></section>')
+    st.markdown('<div class="ig-quotes">' + "".join(sections) + '</div>', unsafe_allow_html=True)
 
 
-def _next_event():
-    cal = site_macro._calendar()
-    today = pd.Timestamp.now(tz="America/New_York").normalize().tz_localize(None)
-    nxt = next((e for e in cal if not e["past"]), None)
-    if not nxt:
+def _personal_signal(s, trades):
+    try:
+        payload = (s.get_paper(s.uid) or {}).get("payload") or {}
+    except Exception:
         return None
-    import macro
-    days = (pd.Timestamp(nxt["date"]) - today).days
-    return {**nxt, "bj": macro.bj_time(nxt), "when": "今天" if days == 0 else "明天" if days == 1 else f"{days} 天后"}
-
-
-def _chips(q):
-    chips = [ui.chip(f"纳指 {ui.move(q['QQQM']['chg'])}"), ui.chip(f"标普 {ui.move(q['SPYM']['chg'])}")]
-    try:
-        t, label = _temperature()
-        chips.append(ui.chip(f"市场温度 <b>{t}°</b> {label}"))
-    except Exception:
-        pass
-    try:
-        if e := _next_event():
-            chips.append(ui.chip(f"{esc(e['when'])}：{esc(e['name'])}"))
-    except Exception:
-        pass
-    return chips
-
-
-# ---------------------------------------------------------------- 日签
-def _personal_signal(s):
-    try:
-        snap = s.get_paper(s.uid)
-    except Exception:
-        return None, None
-    sig = ((snap or {}).get("payload") or {}).get("signals")
-    return sig, (snap or {}).get("updated_at")
+    sig = payload.get("signals")
+    if not sig or sig.get("date") != pd.Timestamp.now(tz="Asia/Shanghai").strftime("%F"):
+        return None
+    if sig.get("trade_count") != len(trades) or sig.get("last_trade") != max((str(t["date"]) for t in trades), default=None):
+        return None
+    if sig.get("trade_version") != ledger.trade_version(trades):
+        return None
+    return sig
 
 
 def _generic_rows(q):
@@ -146,33 +137,24 @@ def _generic_rows(q):
     return rows
 
 
-def _hero(q, sig, updated_at):
-    chips = _chips(q)
-    if sig:
-        acts = [r for r in sig["rows"] if r["signal"] in ACTION_SIGNALS]
-        tone = WARN if any(r["signal"] == "卖出" for r in acts) else ACT if acts else CALM
-        age = (pd.Timestamp.now(tz="Asia/Shanghai").normalize()
-               - pd.Timestamp(sig["date"]).tz_localize("Asia/Shanghai")).days
-        updated = pd.Timestamp(updated_at).tz_convert("Asia/Shanghai")
-        why = (f"根据你的持仓和规则算出，{updated:%m-%d %H:%M} 更新。"
-               + ("具体每一项看下面。" if acts else "定投日以外，什么都不做就是最好的操作。"))
-        if age > 0:
-            why += f'<br><span class="warn">这是 {age} 天前的信号（电脑当天可能没开机），以汇丰 App 的价格为准。</span>'
-        ui.day_card(sig["headline"], why, tone, chips)
-        return
-    crash = min(q["QQQM"]["dd"], q["SPYM"]["dd"]) <= -0.20
-    if crash:
-        ui.day_card("大跌区：定投别停", "市场离一年高点跌了两成以上。历史上坚持定投的人，正是在这种时候买到了便宜的份额。", UP, chips)
+def _hero(sig):
+    active = [r for r in sig["rows"] if r["signal"] in ACTION_SIGNALS]
+    exits = [r["asset"].split(" · ")[0] for r in active if r["signal"] in ("卖出", "减仓", "考虑卖出", "待核")]
+    if exits:
+        ui.day_card("需要核对持仓风险", "、".join(map(esc, exits)) + " 触发了持仓规则，详见下方信号。", WARN)
     else:
-        ui.day_card("今天不用操作", "到你自己定的定投日照常买入就行，其他日子不用看盘。不因为涨了追加，也不因为跌了卖出。",
-                    CALM, chips)
+        why = "　".join(map(esc, sig.get("items", [])[:2]))
+        ui.day_card(sig["headline"], why, ACT if active else CALM)
 
 
-def _rows(rows, title="每一项怎么做"):
-    ui.section(title, "标签颜色：红 = 买，绿 = 卖，蓝 = 按计划，灰 = 只观察")
+def _rows(rows, title):
+    ui.section(title)
     body, basis = "", {}
     for r in rows:
-        n, b = confidence(r["asset"], r["signal"])
+        try:
+            n, b = confidence(r["asset"], r["signal"])
+        except Exception:
+            n, b = 0, "历史数据暂缺"
         basis.setdefault(b, (n, []))[1].append(r["asset"].split(" · ")[0])
         chg = f" {ui.move(r['chg'])}" if r.get("chg") is not None else ""
         body += (f'<div class="ui-row">{ui.tag(r["signal"], r["color"])}<div style="flex:1;min-width:0">'
@@ -187,7 +169,7 @@ def _rows(rows, title="每一项怎么做"):
         rules = [f"- **{r['asset']}**：{r['rule']}" for r in rows if r.get("rule")]
         if rules:
             st.markdown("**对应的规则**\n" + "\n".join(rules))
-        st.caption("指数没有“卖出信号”：只在需要用钱、或接近目标时按计划慢慢卖。信号全部来自写死的规则，不构成投资建议。")
+        st.caption("指数按定投与用钱计划跟踪。个股单独检查仓位和止损，待核项请先对账。")
 
 
 # ---------------------------------------------------------------- 收益与风险预期
@@ -257,7 +239,7 @@ def _outcomes(amount, dca, personal):
                f"放 1 个月亏钱的概率是 {short['loss']:.0%}，放 10 年降到 {long['loss']:.0%}：时间是最好的风险控制。")
     ui.ask(f"<b>问自己一句：</b>表里“差的情况”那一列，真发生在你身上，你能拿住不卖吗？"
            f"历史最差的一次，放 1 年会{'少' if dca else '跌'}到 {rows['1 年']['min'] - 1:.0%}。"
-           "如果承受不了，就降低纳指比例或少投一些（工具箱 · 定投计算器可以试）。历史不代表未来。")
+           "如果承受不了，就降低纳指比例或少投一些（工具 · 定投计算器可以试）。历史不代表未来。")
 
 
 def _risk(amount, personal):
@@ -282,51 +264,50 @@ def _risk(amount, personal):
             f'<div class="ui-note" style="margin-top:6px">回本时间从最高点算；期间继续定投，回本会更快。历史不代表未来，未来的跌幅可能更大。</div>')
 
 
-# ---------------------------------------------------------------- 市场一句话
-def _market():
-    w = site_macro._why()
-    lines = w["lines"]
-    ui.card(f'<div style="color:{MUTED};font-size:13px">美东 {esc(w["date"])} 收盘</div>'
-            f'<div style="font-size:17px;font-weight:700;margin:2px 0 4px">{esc(lines[0])}</div>'
-            + "".join(f'<div style="font-size:14px;line-height:1.6">{esc(x)}</div>' for x in lines[1:3]))
-    ui.ai_card(full=False)
-    e = _next_event()
-    if e:
-        ui.card(f'<div style="color:{MUTED};font-size:13px">下一件大事 · {esc(e["when"])}（北京时间 {e["bj"]:%m/%d %H:%M}）</div>'
-                f'<div style="font-size:16px;font-weight:700;margin:2px 0">{esc(e["name"])}</div>'
-                f'<div style="font-size:14px;line-height:1.6">{esc(e["why"])}</div>')
-    st.caption("涨跌原因是根据公开数据推算的相关性，不是确定的因果。想了解利率、通胀这些背后的原因，去「看懂市场」。")
-
-
 def render(s):
+    tr, sig = [], None
+    if s is not None:
+        try:
+            dep, tr = s.rows("deposits"), s.rows("trades")
+            if tr or dep:
+                _, sm = site_account.account_report(dep, tr)
+                site_account.show_overview(sm)
+                sig = _personal_signal(s, tr)
+            else:
+                st.info("账户已连接。记入第一笔入金或成交后，这里会显示盈亏。")
+        except Exception:
+            st.info("个人账本暂时无法读取，请到我的账户核对登录状态。")
+    ui.shortcuts([("看持仓", "account", "positions"), ("记一笔", "account", "book"),
+                  ("查流水", "account", "records"), ("看复盘", "account", "review")])
+    if s is None:
+        st.caption("登录后，总览会显示你的持仓盈亏和个人信号。")
+    if sig:
+        _hero(sig)
+        _rows(sig["rows"], "今日信号")
+    elif tr:
+        st.caption("个人信号等待按最新账本更新。")
+    ui.section("美股收盘", signals.us_market_status()[1])
     try:
         q = _quotes()
+        _quote_strip(q)
+        if not tr and all(v["date"] == market_data.expected_session() for v in q.values()):
+            _rows(_generic_rows(q), "指数定投参考")
     except Exception:
-        st.warning("行情暂时获取失败，请过 1 分钟刷新页面。")
-        return
-    sig, updated_at = _personal_signal(s) if s is not None else (None, None)
-    _hero(q, sig, updated_at)
-    is_open, text = signals.us_market_status()
-    st.markdown(f'<div class="ui-note">{"🟢" if is_open else "⚪"} {esc(text)} · 价格为最近收盘价，以银行 App 为准</div>',
-                unsafe_allow_html=True)
+        st.info("指数行情暂缺，可先查看账户或使用工具。")
+    ui.shortcuts([("收盘解读", "learn", "brief"), ("经济日历", "learn", "events"), ("收益与风险", "tools", "risk")])
+    ui.glossary()
 
+
+def projections(s):
     total = None
     if s is not None:
-        ui.section("我的钱")
         try:
-            total = site_account.money_strip(s)
-        except Exception as e:
-            st.info(f"个人数据暂时读取失败（{type(e).__name__}）。")
-        if total is None:
-            st.caption("还没有记账数据，在「我的账户」记一笔入金后，这里会显示你的总资产和盈亏。")
-    if sig:
-        _rows(sig["rows"])
-    else:
-        _rows(_generic_rows(q))
-        if s is None:
-            st.caption("在「我的账户」登录后，这里会换成按你自己持仓算出来的信号。")
-
-    ui.section("收益与风险预期：放多久，可能变成多少", "涨和跌都算给你看，先想清楚最坏情况，真遇到时才拿得住")
+            dep, tr = s.rows("deposits"), s.rows("trades")
+            _, sm = site_account.account_report(dep, tr)
+            if sm["total"] and sm["usdcny"] and sm["cash"] >= 0:
+                total = sm["total"] * sm["usdcny"]
+        except Exception:
+            st.caption("暂时无法读取账户，请自行填写测算金额。")
     a, b = st.columns([1, 1])
     mode = ui.pills("投入方式", ["一次性投入", "每月定投"], key="today_mode", where=a)
     dca = mode == "每月定投"
@@ -336,7 +317,3 @@ def render(s):
     site_macro._safe(lambda: _outcomes(amount, dca, bool(total)), "收益测算")
     with st.expander("历史上的几次大危机，账户会跌多少、多久回本"):
         site_macro._safe(lambda: _risk(amount if not dca else amount * 12, bool(total) and not dca), "风险测算")
-
-    ui.section("市场一句话")
-    site_macro._safe(_market, "市场解读")
-    ui.glossary()

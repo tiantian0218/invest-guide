@@ -23,8 +23,8 @@ def indicators(close):
     ma50 = close.rolling(50).mean().iloc[-1]
     return {
         "price": last,
-        "chg_1d": close.iloc[-1] / close.iloc[-2] - 1,
-        "chg_1m": close.iloc[-1] / close.iloc[-22] - 1,
+        "chg_1d": last / close.iloc[-2] - 1 if len(close) >= 2 else float("nan"),
+        "chg_1m": last / close.iloc[-22] - 1 if len(close) >= 22 else float("nan"),
         "chg_ytd": last / close[close.index.year == close.index[-1].year].iloc[0] - 1,
         "from_high": last / hi52 - 1,
         "ma50": ma50,

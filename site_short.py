@@ -14,25 +14,27 @@ GROUPS = {"base": "原策略", "cap": "跳空 5%–20%", "stop": "10% 止损"}
 
 def _groups(p):
     ui.section("三组模拟盘", f"美东 {p['asof']} 收盘")
-    st.markdown("每组独立选股、独立占用三个仓位。每笔按 1,000 元计，扣 0.3% 往返成本。"
-                "累计亏损后仍按固定金额记账，结果适合比较规则，实际资金可能提前用尽。")
+    st.caption("每组最多 3 个仓位，每笔模拟投入 1,000 元，已扣 0.3% 往返成本。")
     cohort = st.radio("按信号日期查看", ["全部", "启用后新信号", "启用前重放"], horizontal=True)
     start = p["group_launch"]
     rows = [r for r in p["group_rows"] if cohort == "全部" or
             (r["date"] >= start) == (cohort == "启用后新信号")]
-    for (key, label), col in zip(GROUPS.items(), st.columns(3)):
+    values = []
+    for key, label in GROUPS.items():
         taken = [r[key] for r in rows if (r.get(key) or {}).get("taken")]
         closed = [t for t in taken if t["phase"] != 2]
         total = sum(t["pnl"] for t in taken)
         realized = sum(t["pnl"] for t in closed)
-        col.metric(label, f"¥{total:+,.2f}" if taken else "—")
-        col.caption(f"已平仓 {len(closed)} 笔 · 持有 {len(taken)-len(closed)} 笔")
-        if taken:
-            col.write(f"已实现 {realized:+,.2f} 元")
-            col.write(f"浮动 {total-realized:+,.2f} 元")
-    st.caption(f"{start} 前为规则重放，之后开始前向比较。按信号日期筛选，跨期持仓继续占用仓位。"
-               "跳空组只增加 20% 上限；止损组没有跳空上限。两组均排除权证、身份待核和此前 21 根日线异常的品种。"
-               "止损组盘中触线按买入价的 90% 估算，隔夜跳过止损线按更低开盘价估算。盘中止损当早不能腾出仓位。")
+        cells = [f'<b>{label}</b><small>持有 {len(taken)-len(closed)} · 平 {len(closed)}</small>',
+                 f"{realized:+,.2f}" if taken else "—", f"{total-realized:+,.2f}" if taken else "—",
+                 f'<b style="color:{ui.UP if total >= 0 else ui.DOWN}">{total:+,.2f}</b>' if taken else "—"]
+        values.append(ui.grid_row(cells))
+    ui.card(ui.grid_row(["策略", "已实现", "浮动", "合计（元）"], labels=True) + "".join(values))
+    st.caption(f"{start} 起跟踪新信号。此前为历史重放，跨期持仓继续占用仓位。")
+    with st.expander("仓位、止损和交易成本怎么算"):
+        st.write("每组独立选股。亏损后仍按固定金额记账，实际资金可能提前用尽。跳空组只增加 20% 上限，"
+                 "止损组没有跳空上限。两组均排除权证、身份待核和此前 21 根日线异常的品种。")
+        st.write("止损组盘中触线按买入价的 90% 估算，隔夜跳过止损线按更低开盘价估算。盘中止损当天早盘不能腾出仓位。")
     if rows:
         detail = []
         for r in reversed(rows):
@@ -47,6 +49,10 @@ def _groups(p):
             detail.append(line)
         with st.expander("逐笔比较（人民币元）"):
             st.dataframe(detail, hide_index=True)
+
+
+def _quotes(p):
+    start = p["group_launch"]
     ui.section("权证与报价核查")
     flagged = [{"日期": r["date"], "代码": r["ticker"], "品种": "权证" if "权证" in r["flags"] else "待核" if "品种待核" in r["flags"] else "—",
                 "行情标记": "、".join(x for x in r["flags"] if "日线" in x) or "—",
@@ -176,11 +182,26 @@ def render():
     except (OSError, ValueError):
         st.warning("短线实验数据暂时无法读取，请稍后刷新。")
         return
-    if "group_rows" in p:
+    views = {"groups": "模拟盘", "quotes": "报价核查", "rules": "策略规则", "history": "历史回测"}
+    view = ui.section_nav("short", views)
+    if view in ("groups", "quotes", "rules"):
+        import market_data
+        if pd.Timestamp(p["asof"]) < market_data.expected_session():
+            st.warning(f'行情延迟，模拟盘仅更新至美东 {p["asof"]}。')
+        if p.get("universe_date") and (pd.Timestamp(p["asof"]) - pd.Timestamp(p["universe_date"])).days >= 30:
+            st.caption(f'股票池暂沿用 {p["universe_date"]} 的名单，行情截至美东 {p["asof"]}。')
+    if view == "rules":
+        _rules(p)
+    elif view == "history":
+        _history(p)
+    elif view == "quotes":
+        if "group_rows" in p:
+            _quotes(p)
+        else:
+            st.info("当前快照尚无报价记录。")
+    elif "group_rows" in p:
         _groups(p)
         if st.checkbox("查看原策略累计曲线与原始成交"):
             _paper(p)
     else:
         _paper(p)
-    _rules(p)
-    _history(p)
