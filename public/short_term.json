@@ -1,7 +1,7 @@
 {
   "universe_date": "2026-11-18",
   "asof": "2026-12-31",
-  "n_stocks": 1976,
+  "n_stocks": 1986,
   "start": "2026-10-14",
   "watch": [
     {
@@ -9,14 +9,14 @@
       "close": 7.19,
       "trigger": 7.55,
       "big_day": 0.2418,
-      "vol_x": 6.6
+      "vol_x": 6.8
     },
     {
       "ticker": "SLNHP",
       "close": 12.25,
       "trigger": 12.86,
       "big_day": 0.2189,
-      "vol_x": 3.6
+      "vol_x": 3.7
     },
     {
       "ticker": "IE",
